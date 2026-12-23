@@ -5,6 +5,8 @@ import { Play, Loader2, RotateCcw, AlertTriangle, Trophy, Info } from "lucide-re
 import { useApp } from "../state/app";
 import { useT } from "../i18n";
 import { DEFAULT_PROFILE, RobotProfile } from "../sim/robot";
+import { starterRobot } from "../state/workspace";
+import { TURNS } from "../landing/story";
 import { buildProgram, DEFAULT_FILES, CodeFileId } from "../code/defaults";
 import { applyModel, currentSettings, hasNewApi } from "../code/params";
 import { runJobs, usePyStatus, warmPython } from "../sim/client";
@@ -28,7 +30,9 @@ interface SeriesRow {
   n: number;
 }
 
-const TURN_SERIES = [90, -90, 45, -45, 180, 30];
+const TURN_SERIES = TURNS;
+/** a visitor compares on the robot from the start page, so the numbers are the same there */
+const GUEST_ROBOT = starterRobot();
 const STRAIGHT_SERIES = [300, 600, 1000, 1600];
 
 interface Row {
@@ -59,7 +63,7 @@ export default function ComparePage() {
     warmPython();
   }, []);
 
-  const profile: RobotProfile = robotSel === "mine" && ws ? ws.robot : { ...DEFAULT_PROFILE };
+  const profile: RobotProfile = !ws ? GUEST_ROBOT : robotSel === "mine" ? ws.robot : { ...DEFAULT_PROFILE };
   // the team's own code (needs the straight / turn library), with this robot's model
   const ownFiles = session && ws && hasNewApi(ws.files) ? ws.files : null;
   const baseFiles: Record<CodeFileId, string> = ownFiles ?? DEFAULT_FILES;

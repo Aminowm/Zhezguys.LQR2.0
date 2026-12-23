@@ -4,7 +4,8 @@
 import { buildProgram, DEFAULT_FILES } from "../code/defaults";
 import { START_LEFT } from "../field/bioglow";
 import type { RunJob, RunOutput } from "../sim/runner";
-import { defaultRobot } from "../state/workspace";
+import { applyModel } from "../code/params";
+import { starterRobot } from "../state/workspace";
 
 export type Method = "lqr" | "pid" | "gyro";
 export const METHODS: Method[] = ["lqr", "pid", "gyro"];
@@ -34,10 +35,12 @@ const STEP = 20;
 const r = (v: number, d: number) => +v.toFixed(d) + 0; // no "−0"
 
 export function makeStory(run: (job: RunJob) => RunOutput): Story {
-  const profile = defaultRobot();
+  const profile = starterRobot();
+  // like every team's code: config.py holds the model of this very robot
+  const files = { ...DEFAULT_FILES, config: applyModel(DEFAULT_FILES.config, profile) };
   const middle = { x: 1181, y: 571, headingDeg: 0 };
   const turn = (m: Method, a: number, seed: number) => {
-    const out = run({ code: buildProgram(DEFAULT_FILES, `CONTROLLER = "${m.toUpperCase()}"\nturn(${a})\n`).code, profile, start: middle, maxTimeMs: 20000, walls: false, seed });
+    const out = run({ code: buildProgram(files, `CONTROLLER = "${m.toUpperCase()}"\nturn(${a})\n`).code, profile, start: middle, maxTimeMs: 20000, walls: false, seed });
     if (out.runError) throw new Error(out.runError.msg);
     return out;
   };
@@ -56,7 +59,7 @@ export function makeStory(run: (job: RunJob) => RunOutput): Story {
     story.turn.endMs[m] = Math.round(outs[0].programEndMs);
   }
   const body = ROUTE.map((l) => `print("line")\n${l}`).join("\n");
-  const out = run({ code: buildProgram(DEFAULT_FILES, body).code, profile, start: START_LEFT, maxTimeMs: 60000, walls: true, seed: 5 });
+  const out = run({ code: buildProgram(files, body).code, profile, start: START_LEFT, maxTimeMs: 60000, walls: true, seed: 5 });
   if (out.runError) throw new Error(out.runError.msg);
   const f = out.frames;
   const every = story.route.step / (f.t[1] - f.t[0]);

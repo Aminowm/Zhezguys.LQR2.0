@@ -31,6 +31,11 @@ export function defaultRobot(): RobotProfile {
   return applyBuild({ ...DEFAULT_PROFILE, name: "My robot" }, { ...defaultBuild(), measuredMassG: DEFAULT_PROFILE.massG });
 }
 
+/** The robot shown on the start page and given to a new team: its weight is the sum of its parts. */
+export function starterRobot(): RobotProfile {
+  return applyBuild({ ...DEFAULT_PROFILE, name: "My robot" }, defaultBuild());
+}
+
 export function defaultWorkspace(robot: RobotProfile = defaultRobot()): Workspace {
   return {
     version: 1,
