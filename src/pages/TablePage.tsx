@@ -635,7 +635,7 @@ function RunTab(props: {
               <div className="timebar"><div style={{ width: `${Math.min(100, (end / 150000) * 100)}%` }} /></div>
             </div>
             <div className="small">
-              {t("table.finalPose", { x: Math.round(r.finalPose.x), y: Math.round(r.finalPose.y), h: (((r.finalPose.headingDeg - props.program.start.headingDeg) % 360 + 540) % 360 - 180).toFixed(1) })}
+              {t("table.finalPose", { x: Math.round(r.finalPose.x), y: Math.round(r.finalPose.y), h: (((r.finalPose.headingDeg - props.program.start.headingDeg) % 360 + 540) % 360 - 180).toFixed(1).replace(/^-0\.0$/, "0.0") })}
             </div>
             {r.runError && (
               <div className="banner error small" role="alert">
