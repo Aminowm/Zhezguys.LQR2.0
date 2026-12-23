@@ -311,7 +311,7 @@ export default function TablePage() {
         <span className="row tiny muted" style={{ gap: 6 }} aria-live="polite">
           {save === "saving" ? <><Loader2 size={14} className="spin" /> {t("common.saving")}</> : save === "error" ? <><CloudOff size={14} /> {t("common.saveError")}</> : save === "saved" ? <><CheckCircle2 size={14} /> {t("common.saved")}</> : null}
         </span>
-        <button className="icon-btn" onClick={() => setPanel((x) => !x)} aria-label={t("table.panel")} title={t("table.panel")} aria-pressed={panel}>
+        <button className="icon-btn panel-toggle" onClick={() => setPanel((x) => !x)} aria-label={t("table.panel")} title={t("table.panel")} aria-pressed={panel}>
           {panel ? <PanelRightClose size={19} /> : <PanelRightOpen size={19} />}
         </button>
       </div>
@@ -392,8 +392,8 @@ export default function TablePage() {
           runs={runViews}
         />
         <div className="canvas-hud pos" style={{ left: 10, top: 10 }} aria-live="off">
-          <span className="num tiny" style={{ minWidth: 150 }}>
-            {cursor ? t("table.cursor", { x: Math.round(cursor.x), y: Math.round(cursor.y) }) : `${TABLE_W} × ${TABLE_H} mm`}
+          <span className="num tiny">
+            {cursor ? t("table.cursor", { x: Math.round(cursor.x), y: Math.round(cursor.y) }) : `${TABLE_W} × ${TABLE_H} ${t("unit.mm")}`}
           </span>
         </div>
         <div className="canvas-hud" style={{ left: 10, bottom: 10 }}>
@@ -528,7 +528,7 @@ function PlanTab(props: {
       </div>
       <div className="field">
         <span className="label row" style={{ gap: 6 }}><Flag size={14} /> {t("table.start")}</span>
-        <div className="grid-3" style={{ gap: 8 }}>
+        <div className="start-pose">
           {(["x", "y", "headingDeg"] as const).map((k) => (
             <div key={k} className="unit-input">
               <NumInput
@@ -628,7 +628,7 @@ function RunTab(props: {
                   <button key={s} aria-pressed={props.speed === s} onClick={() => props.onSpeed(s)}>{s}×</button>
                 ))}
               </div>
-              <span className="num small"><strong>{(shownT / 1000).toFixed(2)} s</strong></span>
+              <span className="num small"><strong>{(shownT / 1000).toFixed(2)} {t("unit.s")}</strong></span>
             </div>
             <div className="stack" style={{ gap: 6 }}>
               <div className="row spread small"><span className="muted">{t("table.matchTime", { t: fmtTime(end) })}</span></div>

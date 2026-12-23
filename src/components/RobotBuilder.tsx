@@ -147,7 +147,7 @@ function TopView({ b, onChange, sel, setSel }: { b: RobotBuild; onChange(b: Robo
       )}
       <g style={{ pointerEvents: "none" }}>
         <line x1={-b.axleTrackMm / 2} x2={b.axleTrackMm / 2} y1={b.wheelDiameterMm / 2 + 14} y2={b.wheelDiameterMm / 2 + 14} stroke="var(--ink-2)" strokeWidth="1.5" />
-        <text x="0" y={b.wheelDiameterMm / 2 + 30} textAnchor="middle" fontSize="12" fill="var(--ink-2)" className="num">{b.axleTrackMm} mm</text>
+        <text x="0" y={b.wheelDiameterMm / 2 + 30} textAnchor="middle" fontSize="12" fill="var(--ink-2)" className="num">{b.axleTrackMm} {t("unit.mm")}</text>
       </g>
       {!selected && <g transform={`translate(${stats.com.y} ${-stats.com.x})`} style={{ pointerEvents: "none" }}>
         <circle r="9" fill="var(--surface)" stroke="var(--ink)" strokeWidth="2" />
@@ -286,22 +286,22 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
                         else setPart(selected.id, { mass: v });
                       }}
                     />
-                    <span>g</span>
+                    <span>{t("unit.g")}</span>
                   </div>
                 </div>
                 <div className="field" style={{ width: 96 }}>
                   <label htmlFor="pz" title={t("builder.height")}>{t("builder.zShort")}</label>
-                  <div className="unit-input"><NumInput id="pz" className="input num" min={0} max={300} digits={0} value={Math.round(partZ(selected, b))} onCommit={(v) => v !== undefined && setPart(selected.id, { z: v })} /><span>mm</span></div>
+                  <div className="unit-input"><NumInput id="pz" className="input num" min={0} max={300} digits={0} value={Math.round(partZ(selected, b))} onCommit={(v) => v !== undefined && setPart(selected.id, { z: v })} /><span>{t("unit.mm")}</span></div>
                 </div>
                 {PART_SPECS[selected.kind].resizable && (
                   <>
                     <div className="field" style={{ width: 110 }}>
                       <label htmlFor="pl">{t("builder.len")}</label>
-                      <div className="unit-input"><NumInput id="pl" className="input num" min={8} max={400} digits={0} value={selected.len} onCommit={(v) => v && setPart(selected.id, { len: v })} /><span>mm</span></div>
+                      <div className="unit-input"><NumInput id="pl" className="input num" min={8} max={400} digits={0} value={selected.len} onCommit={(v) => v && setPart(selected.id, { len: v })} /><span>{t("unit.mm")}</span></div>
                     </div>
                     <div className="field" style={{ width: 110 }}>
                       <label htmlFor="pw2">{t("builder.wid")}</label>
-                      <div className="unit-input"><NumInput id="pw2" className="input num" min={8} max={400} digits={0} value={selected.wid} onCommit={(v) => v && setPart(selected.id, { wid: v })} /><span>mm</span></div>
+                      <div className="unit-input"><NumInput id="pw2" className="input num" min={8} max={400} digits={0} value={selected.wid} onCommit={(v) => v && setPart(selected.id, { wid: v })} /><span>{t("unit.mm")}</span></div>
                     </div>
                   </>
                 )}
@@ -365,15 +365,15 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
               <div className="grid-2" style={{ gap: 10 }}>
                 <div className="field">
                   <label htmlFor="wd2">{t("robot.wheelDiameter")}</label>
-                  <div className="unit-input"><NumInput id="wd2" className="input num" min={30} max={150} digits={1} value={b.wheelDiameterMm} onCommit={(v) => v && onChange({ ...b, wheelDiameterMm: v, wheelId: undefined })} /><span>mm</span></div>
+                  <div className="unit-input"><NumInput id="wd2" className="input num" min={30} max={150} digits={1} value={b.wheelDiameterMm} onCommit={(v) => v && onChange({ ...b, wheelDiameterMm: v, wheelId: undefined })} /><span>{t("unit.mm")}</span></div>
                 </div>
                 <div className="field">
                   <label htmlFor="trk">{t("robot.axleTrack")}</label>
-                  <div className="unit-input"><NumInput id="trk" className="input num" min={40} max={350} digits={1} value={b.axleTrackMm} onCommit={(v) => v && onChange({ ...b, axleTrackMm: v })} /><span>mm</span></div>
+                  <div className="unit-input"><NumInput id="trk" className="input num" min={40} max={350} digits={1} value={b.axleTrackMm} onCommit={(v) => v && onChange({ ...b, axleTrackMm: v })} /><span>{t("unit.mm")}</span></div>
                 </div>
                 <div className="field">
                   <label htmlFor="cx">{t("builder.casterPos")}</label>
-                  <div className="unit-input"><NumInput id="cx" className="input num" min={-220} max={240} digits={0} value={b.casterX} onCommit={(v) => v !== undefined && v !== 0 && onChange({ ...b, casterX: v })} /><span>mm</span></div>
+                  <div className="unit-input"><NumInput id="cx" className="input num" min={-220} max={240} digits={0} value={b.casterX} onCommit={(v) => v !== undefined && v !== 0 && onChange({ ...b, casterX: v })} /><span>{t("unit.mm")}</span></div>
                 </div>
               </div>
               <p className="hint" style={{ margin: 0 }}>{t("builder.wheelHint")}</p>
@@ -386,17 +386,17 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
             <label htmlFor="mm2" className="row" style={{ gap: 6 }}><Scale size={14} /> {t("builder.measured")}</label>
             <div className="unit-input">
               <NumInput id="mm2" className="input num" min={1} max={4000} digits={0} allowEmpty placeholder={String(stats.computedMassG)} value={b.measuredMassG} onCommit={(v) => onChange({ ...b, measuredMassG: v })} />
-              <span>g</span>
+              <span>{t("unit.g")}</span>
             </div>
             <span className="hint">{t("builder.measuredHint")}</span>
           </div>
           <div className="grid-3" style={{ gap: 12 }}>
-            <div className="stat"><span className="v">{stats.massG} g</span><span className="k">{b.measuredMassG ? t("builder.massScale") : t("builder.massEst")}</span></div>
+            <div className="stat"><span className="v">{stats.massG} {t("unit.g")}</span><span className="k">{b.measuredMassG ? t("builder.massScale") : t("builder.massEst")}</span></div>
             <div className="stat"><span className="v">{stats.partCount}</span><span className="k">{t("builder.partsCount")}</span></div>
-            <div className="stat"><span className="v">{(stats.inertiaKgM2 * 1000).toFixed(2)}</span><span className="k">{t("robot.inertia")}, g·m²</span></div>
-            <div className="stat"><span className="v">{stats.lengthMm}×{stats.widthMm}×{stats.heightMm}</span><span className="k">{t("builder.size")}, mm</span></div>
+            <div className="stat"><span className="v">{(stats.inertiaKgM2 * 1000).toFixed(2)}</span><span className="k">{t("robot.inertia")}, {t("unit.gm2")}</span></div>
+            <div className="stat"><span className="v">{stats.lengthMm}×{stats.widthMm}×{stats.heightMm}</span><span className="k">{t("builder.size")}, {t("unit.mm")}</span></div>
             <div className="stat"><span className="v">{Math.round(stats.wheelLoadShare * 100)} %</span><span className="k">{t("robot.wheelLoad")}</span></div>
-            <div className="stat"><span className="v">{Math.round(stats.com.z)} mm</span><span className="k">{t("builder.comHeight")}</span></div>
+            <div className="stat"><span className="v">{Math.round(stats.com.z)} {t("unit.mm")}</span><span className="k">{t("builder.comHeight")}</span></div>
           </div>
           {loose.length > 0 && (
             <div className="banner small" style={{ marginTop: 12 }}>

@@ -355,7 +355,7 @@ export const ru: Partial<Dict> = {
   "builder.solo": "Отдельно",
   "builder.tabParts": "Детали LEGO",
   "builder.tabSettings": "Колёса и моторы",
-  "builder.search": "Поиск по названию или номеру, например 32278 или балка 15",
+  "builder.search": "Название или номер, например 32278",
   "builder.categories": "Категории",
   "builder.cat.all": "Все",
   "builder.cat.spike": "SPIKE",
@@ -461,4 +461,8 @@ export const ru: Partial<Dict> = {
   "story.joinTitle": "Ваш код видит только ваша команда",
   "story.joinText": "Создайте команду и передайте товарищам код из шести букв. Работать можно одновременно: сайт сам соединит правки.",
   "story.legal": "FIRST® LEGO® League, LEGO® и SPIKE™ — товарные знаки их владельцев, они не спонсируют этот сайт. Формы 3D-деталей:",
+  "unit.mm": "мм",
+  "unit.ms": "мс",
+  "unit.mms": "мм/с",
+  "unit.gm2": "г·м²",
 };

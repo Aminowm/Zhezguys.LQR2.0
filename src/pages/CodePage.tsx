@@ -51,7 +51,7 @@ export default function CodePage() {
 
   return (
     <div className="page wide">
-      <div style={{ display: "grid", gridTemplateColumns: "230px minmax(0,1fr)", gap: 16 }} className="code-grid">
+      <div className="code-grid">
         <aside className="file-list">
           <div className="label">{t("code.hub")}</div>
           <button type="button" onClick={() => setParams({ f: "main" })} className="file" aria-current={sel.kind === "main" ? "page" : undefined}>

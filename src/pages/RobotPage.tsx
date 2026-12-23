@@ -182,11 +182,11 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
         <div className="card">
           <div className="card-title"><h3 style={{ margin: 0 }}>{t("robot.model")}</h3></div>
           <div className="grid-2" style={{ gap: 14 }}>
-            <div className="stat"><span className="v">{r(d.Jeff * 1000, 2)}</span><span className="k">{t("robot.inertia")}, g·m²</span></div>
-            <div className="stat"><span className="v">{Math.round(d.vMax)}</span><span className="k">{t("robot.topSpeed")}, mm/s</span></div>
+            <div className="stat"><span className="v">{r(d.Jeff * 1000, 2)}</span><span className="k">{t("robot.inertia")}, {t("unit.gm2")}</span></div>
+            <div className="stat"><span className="v">{Math.round(d.vMax)}</span><span className="k">{t("robot.topSpeed")}, {t("unit.mms")}</span></div>
             <div className="stat"><span className="v">{Math.round(d.wMaxDeg)}</span><span className="k">{t("robot.spinRate")}, °/s</span></div>
             <div className="stat"><span className="v">{r(breakawayTurnPower(p), 1)} %</span><span className="k">{t("robot.breakaway")}</span></div>
-            <div className="stat"><span className="v">{Math.round((-1 / d.yawA) * 1000)} ms</span><span className="k">{t("robot.timeConst")}</span></div>
+            <div className="stat"><span className="v">{Math.round((-1 / d.yawA) * 1000)} {t("unit.ms")}</span><span className="k">{t("robot.timeConst")}</span></div>
             <div className="stat"><span className="v mono" style={{ fontSize: "0.92rem" }}>dω/dt = {r(d.yawA, 2)}·ω + {r(d.yawB, 1)}·u</span><span className="k">ω °/s, u %</span></div>
           </div>
           <button className="btn primary lg" style={{ width: "100%", marginTop: 16 }} onClick={runTune} disabled={tuning}>
@@ -251,17 +251,17 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
                 </div>
                 <table className="data">
                   <tbody>
-                    <tr><td>{t("robot.avgTime")}</td><td className="num">{Math.round(tune.lqr.score.meanTime)} ms</td></tr>
+                    <tr><td>{t("robot.avgTime")}</td><td className="num">{Math.round(tune.lqr.score.meanTime)} {t("unit.ms")}</td></tr>
                     <tr><td>{t("robot.overshoot")}</td><td className="num">{r(tune.lqr.score.meanOvershoot, 1)}°</td></tr>
                     <tr><td>{t("robot.meanErr")}</td><td className="num"><strong>{r(tune.lqr.score.meanFinalError, 2)}°</strong></td></tr>
-                    <tr><td>{t("robot.lateral")} (NORMAL)</td><td className="num">{r(tune.straight.lqr.lateral, 1)} mm</td></tr>
+                    <tr><td>{t("robot.lateral")} (NORMAL)</td><td className="num">{r(tune.straight.lqr.lateral, 1)} {t("unit.mm")}</td></tr>
                   </tbody>
                 </table>
                 <div style={{ marginTop: 12 }}>
                   <LineChart
                     height={190}
                     title="90°"
-                    xLabel="ms"
+                    xLabel={t("unit.ms")}
                     yUnit="°"
                     refY={{ value: 90, label: t("compare.targetLine") }}
                     series={[
@@ -280,7 +280,7 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
                   <div className="formula" style={{ marginBottom: 10 }}>PID_KP = {r(tune.pid.params.PID_KP, 3)}, PID_KI = {r(tune.pid.params.PID_KI, 3)}, PID_KD = {r(tune.pid.params.PID_KD, 3)}, PID_MINPOWER = {tune.pid.params.PID_MINPOWER}</div>
                   <BeforeAfter
                     rows={[
-                      { k: t("robot.avgTime"), before: `${Math.round(tune.pid.before.meanTime)} ms`, after: `${Math.round(tune.pid.after.meanTime)} ms`, better: tune.pid.after.meanTime < tune.pid.before.meanTime },
+                      { k: t("robot.avgTime"), before: `${Math.round(tune.pid.before.meanTime)} ${t("unit.ms")}`, after: `${Math.round(tune.pid.after.meanTime)} ${t("unit.ms")}`, better: tune.pid.after.meanTime < tune.pid.before.meanTime },
                       { k: t("robot.overshoot"), before: `${r(tune.pid.before.meanOvershoot, 1)}°`, after: `${r(tune.pid.after.meanOvershoot, 1)}°`, better: tune.pid.after.meanOvershoot < tune.pid.before.meanOvershoot },
                       { k: t("robot.meanErr"), before: `${r(tune.pid.before.meanFinalError, 2)}°`, after: `${r(tune.pid.after.meanFinalError, 2)}°`, better: tune.pid.after.meanFinalError <= tune.pid.before.meanFinalError },
                     ]}
@@ -294,7 +294,7 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
                   <div className="formula" style={{ marginBottom: 10 }}>GYRO_TURN_RATE = {tune.gyro.params.GYRO_TURN_RATE}, GYRO_TURN_ACC = {tune.gyro.params.GYRO_TURN_ACC}</div>
                   <BeforeAfter
                     rows={[
-                      { k: t("robot.avgTime"), before: `${Math.round(tune.gyro.before.meanTime)} ms`, after: `${Math.round(tune.gyro.after.meanTime)} ms`, better: tune.gyro.after.meanTime < tune.gyro.before.meanTime },
+                      { k: t("robot.avgTime"), before: `${Math.round(tune.gyro.before.meanTime)} ${t("unit.ms")}`, after: `${Math.round(tune.gyro.after.meanTime)} ${t("unit.ms")}`, better: tune.gyro.after.meanTime < tune.gyro.before.meanTime },
                       { k: t("robot.meanErr"), before: `${r(tune.gyro.before.meanFinalError, 2)}°`, after: `${r(tune.gyro.after.meanFinalError, 2)}°`, better: tune.gyro.after.meanFinalError <= tune.gyro.before.meanFinalError },
                     ]}
                   />
@@ -310,8 +310,8 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
                       {(["lqr", "pid", "gyro"] as const).map((k) => (
                         <tr key={k}>
                           <td><span className="row" style={{ gap: 8 }}><span className="dot" style={{ background: `var(--c-${k})` }} />{k.toUpperCase()}</span></td>
-                          <td className="num">{r(tune.straight[k].lateral, 1)} mm</td>
-                          <td className="num">{r(tune.straight[k].dist, 1)} mm</td>
+                          <td className="num">{r(tune.straight[k].lateral, 1)} {t("unit.mm")}</td>
+                          <td className="num">{r(tune.straight[k].dist, 1)} {t("unit.mm")}</td>
                           <td className="num">{r(tune.straight[k].heading, 2)}°</td>
                         </tr>
                       ))}
@@ -359,7 +359,7 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
                   </div>
                   <LineChart
                     height={200}
-                    xLabel="ms"
+                    xLabel={t("unit.ms")}
                     yUnit="°"
                     series={[
                       { id: "m", label: t("robot.calMeasured"), color: "var(--ink)", x: calFit.times, y: calFit.measured },

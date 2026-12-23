@@ -238,7 +238,7 @@ export default function ComparePage() {
               <span className="label">{t("compare.distance")}</span>
               <div className="seg" role="group" aria-label={t("compare.distance")}>
                 {[300, 600, 1000, 1600].map((d) => (
-                  <button key={d} aria-pressed={dist === d} onClick={() => setDist(d)}>{d} mm</button>
+                  <button key={d} aria-pressed={dist === d} onClick={() => setDist(d)}>{d} {t("unit.mm")}</button>
                 ))}
               </div>
             </div>
@@ -297,7 +297,7 @@ export default function ComparePage() {
         <motion.div className="stack" style={{ gap: 18 }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           {series && <AccuracyCard rows={series} turn={testAngle} />}
           <div className="row spread">
-            <span className="small muted num">{(time / 1000).toFixed(2)} s</span>
+            <span className="small muted num">{(time / 1000).toFixed(2)} {t("unit.s")}</span>
             <button className="btn sm" onClick={() => { setTime(0); setPlaying(true); }}><RotateCcw size={15} /> {t("landing.replay")}</button>
           </div>
           {testAngle ? (
@@ -309,7 +309,7 @@ export default function ComparePage() {
             <div className="card">
               <LineChart
                 title={testAngle ? t("compare.chartHeading") : t("compare.chartLateral")}
-                xLabel="ms"
+                xLabel={t("unit.ms")}
                 yUnit={testAngle ? "°" : "mm"}
                 refY={testAngle ? { value: angle, label: t("compare.targetLine") } : { value: 0, label: t("compare.targetLine") }}
                 series={arena.map((a) => ({ id: a.id, label: a.label, color: a.color, dashed: a.id === "open", x: a.t, y: testAngle ? a.h : a.y! }))}
@@ -318,7 +318,7 @@ export default function ComparePage() {
             <div className="card">
               <LineChart
                 title={t("compare.chartPower")}
-                xLabel="ms"
+                xLabel={t("unit.ms")}
                 yUnit="%"
                 series={rows.map((r) => ({ id: r.id, label: r.label, color: r.color, dashed: r.id === "open", x: r.out.frames.t, y: r.out.frames.dl }))}
               />
@@ -356,7 +356,7 @@ export default function ComparePage() {
                   return (
                     <tr key={m.id}>
                       <td><span className="row" style={{ gap: 8 }}><span className="dot" style={{ background: rows[i].color }} />{rows[i].label}{m.error && <span className="pill warn">{m.error.type}</span>}</span></td>
-                      {B("time", `${Math.round(m.time)} ms`)}
+                      {B("time", `${Math.round(m.time)} ${t("unit.ms")}`)}
                       {testAngle ? (
                         <>
                           {B("overshoot", `${m.overshoot.toFixed(1)}°`)}
@@ -364,9 +364,9 @@ export default function ComparePage() {
                         </>
                       ) : (
                         <>
-                          {B("lateral", `${m.lateral >= 0 ? "+" : ""}${m.lateral.toFixed(1)} mm`)}
+                          {B("lateral", `${m.lateral >= 0 ? "+" : ""}${m.lateral.toFixed(1)} ${t("unit.mm")}`)}
                           {B("final", `${m.final >= 0 ? "+" : ""}${m.final.toFixed(2)}°`)}
-                          {B("distErr", `${m.distErr >= 0 ? "+" : ""}${m.distErr.toFixed(1)} mm`)}
+                          {B("distErr", `${m.distErr >= 0 ? "+" : ""}${m.distErr.toFixed(1)} ${t("unit.mm")}`)}
                         </>
                       )}
                       <td className="num">{Math.round(m.peak)} %</td>
@@ -386,29 +386,29 @@ function AccuracyCard({ rows, turn }: { rows: SeriesRow[]; turn: boolean }) {
   const t = useT();
   const shown = rows.filter((r) => r.id !== "open" || !turn);
   const max = Math.max(...shown.map((r) => r.max), turn ? 1 : 5);
-  const unit = turn ? "°" : " mm";
+  const unit = turn ? "°" : ` ${t("unit.mm")}`;
   const fmt = (v: number) => (turn ? v.toFixed(2) : v.toFixed(1)) + unit;
   return (
     <div className="card">
       <div className="row spread wrap" style={{ marginBottom: 6 }}>
         <h3 style={{ margin: 0 }}>{turn ? t("compare.accTurn") : t("compare.accStraight")}</h3>
-        <span className="tiny muted">{turn ? TURN_SERIES.map((a) => `${a}°`).join(" · ") : STRAIGHT_SERIES.map((d) => `${d} mm`).join(" · ")}</span>
+        <span className="tiny muted">{turn ? TURN_SERIES.map((a) => `${a}°`).join(" · ") : STRAIGHT_SERIES.map((d) => `${d} ${t("unit.mm")}`).join(" · ")}</span>
       </div>
       <p className="small muted" style={{ marginTop: 0 }}>{t("compare.accHint")}</p>
       <div className="stack" style={{ gap: 12 }} role="list">
         {shown.map((r, i) => (
-          <div key={r.id} role="listitem" style={{ display: "grid", gridTemplateColumns: "minmax(110px, 170px) minmax(0, 1fr) auto", gap: 12, alignItems: "center" }}>
+          <div key={r.id} role="listitem" className="acc-row">
             <span className="row small" style={{ gap: 8, fontWeight: 600 }}>
               <span className="rank">{i + 1}</span>
               {r.label}
             </span>
-            <div style={{ position: "relative", height: 22 }} aria-hidden>
+            <div className="acc-bar" aria-hidden>
               <div style={{ position: "absolute", inset: "7px 0", borderRadius: 99, background: "var(--surface-3)" }} />
               <div style={{ position: "absolute", left: 0, top: 3, height: 16, width: `${Math.max(2, (r.mean / max) * 100)}%`, borderRadius: "4px 8px 8px 4px", background: r.color }} />
               <div title={t("compare.maxErr")} style={{ position: "absolute", left: `calc(${(r.max / max) * 100}% - 1px)`, top: 0, height: 22, width: 2, borderRadius: 2, background: "var(--ink-2)" }} />
             </div>
-            <span className="small num" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              <strong>{fmt(r.mean)}</strong> <span className="muted">· {t("compare.maxErr")} {fmt(r.max)} · {Math.round(r.ms)} ms</span>
+            <span className="acc-text small num">
+              <strong>{fmt(r.mean)}</strong> <span className="muted">· {t("compare.maxErr")} {fmt(r.max)} · {Math.round(r.ms)} {t("unit.ms")}</span>
               {i === 0 && <Trophy size={14} style={{ marginLeft: 6, verticalAlign: "-2px", color: "var(--gold)" }} aria-label={t("compare.best")} />}
             </span>
           </div>

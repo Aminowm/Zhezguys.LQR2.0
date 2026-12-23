@@ -1,6 +1,6 @@
 // Small multi-series line chart (SVG). 2px lines, hairline grid, legend +
 // end labels, and a crosshair tooltip listing every series at the hovered x.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export interface Series {
   id: string;
@@ -37,10 +37,18 @@ function niceTicks(min: number, max: number, count = 5) {
 }
 
 export default function LineChart({ series, height = 240, xLabel, yUnit, refY, title, formatY, formatX, yMin, yMax }: Props) {
-  const W = 640;
+  // drawn at its real width, so the text is the same size on a phone
+  const [W, setW] = useState(640);
   const H = height;
-  const m = { l: 48, r: 92, t: 12, b: 34 };
+  const m = { l: 48, r: 56, t: 16, b: 34 };
   const svgRef = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const watch = new ResizeObserver(([e]) => e.contentRect.width > 0 && setW(Math.round(e.contentRect.width)));
+    watch.observe(svg);
+    return () => watch.disconnect();
+  }, []);
   const [hx, setHx] = useState<number | null>(null);
 
   const dom = useMemo(() => {
@@ -70,7 +78,7 @@ export default function LineChart({ series, height = 240, xLabel, yUnit, refY, t
   const ystep = yt.length > 1 ? Math.abs(yt[1] - yt[0]) : 1;
   const ydec = Math.max(0, Math.min(3, -Math.floor(Math.log10(ystep) + 1e-9)));
   const ftick = (v: number) => v.toFixed(ydec);
-  const xt = niceTicks(dom.x0, dom.x1, 6);
+  const xt = niceTicks(dom.x0, dom.x1, W < 420 ? 4 : 6);
   const fy = formatY ?? ((v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)));
   const fx = formatX ?? ((v: number) => v.toFixed(0));
 
@@ -81,14 +89,16 @@ export default function LineChart({ series, height = 240, xLabel, yUnit, refY, t
     return d;
   });
 
-  // end labels: sort by y, skip if too close (legend still carries identity)
+  // end labels: the last value beside its dot, and only where no other line runs behind the text
   const ends = series
     .map((s) => ({ s, y: s.y.length ? sy(s.y[s.y.length - 1]) : 0, v: s.y[s.y.length - 1] }))
     .sort((a, b) => a.y - b.y);
   const shown = new Set<string>();
   let lastY = -Infinity;
+  const lastX = Math.max(...series.map((s) => s.x[s.x.length - 1] ?? -Infinity));
   for (const e of ends) {
-    if (e.y - lastY >= 14) {
+    const clear = sx(lastX) - sx(e.s.x[e.s.x.length - 1] ?? 0) < 12 || !ends.some((o) => o !== e && Math.abs(o.y - e.y) < 14);
+    if (clear && e.y - lastY >= 14) {
       shown.add(e.s.id);
       lastY = e.y;
     }
@@ -133,6 +143,7 @@ export default function LineChart({ series, height = 240, xLabel, yUnit, refY, t
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
+        height={H}
         role="img"
         aria-label={title ?? "chart"}
         onPointerMove={onMove}
@@ -165,7 +176,7 @@ export default function LineChart({ series, height = 240, xLabel, yUnit, refY, t
               <circle cx={sx(s.x[s.x.length - 1])} cy={sy(s.y[s.y.length - 1])} r="4" fill={s.color} stroke="var(--surface-solid)" strokeWidth="2" />
               {shown.has(s.id) && (
                 <text x={sx(s.x[s.x.length - 1]) + 8} y={sy(s.y[s.y.length - 1]) + 4} fontSize="11" fill="var(--ink-2)">
-                  {s.label} {fy(s.y[s.y.length - 1])}
+                  {fy(s.y[s.y.length - 1])}
                 </text>
               )}
             </g>

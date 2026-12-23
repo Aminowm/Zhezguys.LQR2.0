@@ -158,10 +158,10 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
                   value={g.mass}
                   onCommit={(v) => v && v > 0 && onChange({ ...b, parts: b.parts.map((p) => (p.id === g.partId ? { ...p, mass: v } : p)) })}
                 />
-                <span style={{ right: 8, fontSize: 11 }}>g</span>
+                <span style={{ right: 8, fontSize: 11 }}>{t("unit.g")}</span>
               </span>
             ) : (
-              <span className="num small muted" style={{ width: 84, textAlign: "right" }}>{fmtG(g.mass)} g</span>
+              <span className="num small muted" style={{ width: 84, textAlign: "right" }}>{fmtG(g.mass)} {t("unit.g")}</span>
             )}
           </div>
         ))}
@@ -187,7 +187,7 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
                   value={b.massOverride?.[id] ?? c.mass}
                   onCommit={(v) => setOverride(id, v ?? null)}
                 />
-                <span style={{ right: 8, fontSize: 11 }}>g</span>
+                <span style={{ right: 8, fontSize: 11 }}>{t("unit.g")}</span>
               </span>
             </div>
           );

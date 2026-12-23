@@ -216,8 +216,8 @@ export default function Robot3D({ value: b, onChange, selected, onSelect, dark, 
               <strong>{label}</strong>
               <div className="tiny muted num">
                 {number && `#${number} · `}
-                {dimension ? `${dimension.len} × ${dimension.wid} × ${dimension.h} mm`
-                  : selected?.startsWith("wheel") ? `Ø ${b.wheelDiameterMm} mm` : "40 × 24 mm"}
+                {dimension ? `${dimension.len} × ${dimension.wid} × ${dimension.h} ${t("unit.mm")}`
+                  : selected?.startsWith("wheel") ? `Ø ${b.wheelDiameterMm} ${t("unit.mm")}` : "40 × 24 mm"}
               </div>
             </div>
             <button type="button" className="btn sm" onClick={() => isolate(!focus)}>

@@ -355,7 +355,7 @@ export const kk: Partial<Dict> = {
   "builder.solo": "Жеке көру",
   "builder.tabParts": "LEGO бөлшектері",
   "builder.tabSettings": "Дөңгелектер мен моторлар",
-  "builder.search": "Атауы не нөмірі бойынша іздеу, мысалы 32278 немесе балка 15",
+  "builder.search": "Атауы не нөмірі, мысалы 32278",
   "builder.categories": "Санаттар",
   "builder.cat.all": "Барлығы",
   "builder.cat.spike": "SPIKE",
@@ -461,4 +461,8 @@ export const kk: Partial<Dict> = {
   "story.joinTitle": "Кодыңызды тек командаңыз көреді",
   "story.joinText": "Команда құрып, достарыңызға алты әріптік код беріңіз. Бір уақытта жұмыс істеуге болады: сайт өзгерістерді өзі біріктіреді.",
   "story.legal": "FIRST® LEGO® League, LEGO® және SPIKE™ — иелерінің тауар белгілері, олар бұл сайтқа демеушілік етпейді. 3D бөлшек пішіндері:",
+  "unit.mm": "мм",
+  "unit.ms": "мс",
+  "unit.mms": "мм/с",
+  "unit.gm2": "г·м²",
 };

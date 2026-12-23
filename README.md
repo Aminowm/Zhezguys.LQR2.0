@@ -1,4 +1,6 @@
-# Zhezguys LQR Lab
+# Zhezguys LQR Lab 2.0
+
+**Site:** https://aminowm.github.io/Zhezguys.LQR2.0/
 
 A free website for **FIRST LEGO League Challenge** teams that use **SPIKE Prime + Pybricks**.
 Made by team **Zhezguys**, who are known for accurate LQR turns and straight driving.
@@ -11,7 +13,9 @@ Made by team **Zhezguys**, who are known for accurate LQR turns and straight dri
 - **Calibration from a real robot.** A team runs a 1-second spin test on the hub and pastes the log. The simulator then fits its turning inertia and tyre scrub to that robot.
 - **2362 × 1143 mm table planner** with three card modes: blank table, the full BIOGLOW mat, and missions only (FIRST's wireframe of the mission models with the mission numbers M01–M12). Drawing tools are pen, arrows, robot routes (with mm and turn angles), text, robot positions and zones. Each drawing belongs to Program 1, 2, 3…, and a drawn **route can be converted to code** (`turn()` + `straight()`).
 - **Team accounts.** Step 1 asks for name, surname, team name, e-mail and password; step 2 is the robot builder. The first member creates the team and gets a 6-letter join code; teammates join with it. Only that team can see or edit its workspace.
-- **Languages:** English, Русский and Қазақша. The design is a dark "Bio-Cyberpunk" interface: night background with a technical grid and neon ambient light, glass panels, neon lime `#B2F601` for primary actions and key numbers, electric cyan `#62C0F6` for links and technical details, Unbounded / Inter / JetBrains Mono from Google Fonts (Cyrillic and Kazakh included). A light "daylight lab" variant is one click away in the header. The 3D parts (hub with light matrix, angular motors, sensors, liftarms with holes, frames, tyres with tread) can be painted in LEGO colours.
+- **Teammates can work at the same time.** Changes are saved a moment after you stop typing. If two people edit at once, the site merges their work; if the internet drops, the draft stays in the browser and is sent later.
+- **Scroll-driven start page.** One 3D robot travels through the page: it turns 90°, comes apart into its 91 parts, races three controllers while scrolling moves time, then drives a route on the BIOGLOW field. The angles and times are recorded from the simulator (`src/landing/story.gen.json`), and a test fails if they stop matching it.
+- **Languages:** English, Русский and Қазақша. **Design:** copper (`#b4531f`, "zhez" is copper in Kazakh) and its patina (`#1f6f66`), Geologica for text and IBM Plex Mono for code, light and dark themes. The fonts are served by the site itself.
 
 ## Run it locally
 
@@ -23,19 +27,31 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints. `npm test` runs the simulator, tuner and code-helper tests, and `npm run build` makes the static site in `dist/`.
+Open the URL Vite prints. `npm test` runs the tests, and `npm run build` makes the static site in `dist/`.
+
+`src/config.ts` points at the real team database. To try things without touching it, keep accounts in your browser:
+
+```bash
+VITE_STORAGE=local npm run dev
+```
+
+After changing the simulator or the default robot, record the start page's numbers again:
+
+```bash
+UPDATE_STORY=1 npx vitest run src/landing
+```
 
 ## Accounts: browser-only or cloud
 
-By default, accounts and workspaces are stored **in the browser** (localStorage, salted PBKDF2 passwords). That needs no setup, but data stays on one computer.
+This site uses Supabase, set in `src/config.ts`. Without those values, accounts and workspaces are stored **in the browser** (localStorage, salted PBKDF2 passwords), and data stays on one computer.
 
-To give every team real cloud accounts with server-side protection, use Supabase (the free tier is enough):
+To connect your own Supabase project (the free tier is enough):
 
 1. Create a project at supabase.com.
 2. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates the tables, Row Level Security rules (a team can only read and write its own workspace) and the `create_team` / `join_team` functions.
 3. Put the **Project URL** and the **publishable key** (`sb_publishable_…`, Project Settings → API Keys) into `SUPABASE` in [`src/config.ts`](src/config.ts). Both are public by design. Never use the secret key (`sb_secret_…`) in the site.
    Optional: `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (in `.env.local` or as GitHub repository secrets) override those values at build time.
-4. In **Authentication → URL Configuration**, set the Site URL and a Redirect URL to the site's address (for example `https://aminowm.github.io/Zhezguys.LQR/`), so e-mail confirmation links come back to the site.
+4. In **Authentication → URL Configuration**, set the Site URL and a Redirect URL to the site's address (for example `https://aminowm.github.io/Zhezguys.LQR2.0/`), so e-mail confirmation and password reset links come back to the site.
 5. Rebuild. The site switches to cloud mode automatically.
 
 ## Deploy (GitHub Pages)
@@ -73,6 +89,9 @@ src/
   tuning/               LQR/PID/DriveBase auto-tuner and real-robot calibration
   field/                table size, BIOGLOW mat position, missions, route → code
   robot/                robot builder model + LEGO parts catalog (parts → mass, centre of mass, inertia)
+  landing/              scroll-driven start page (scenes, timeline, recorded simulator data)
+  state/                app state, saving and merging of teammates' changes
+  components/robot3d/   LEGO geometry, materials and lighting
   components/builder/   3D configurator (react-three-fiber) and catalog panel
   components/           table canvas, charts, code editor, arenas
   pages/                Landing, Auth, Table, Code, Robot, Compare, Team
@@ -80,6 +99,10 @@ src/
   i18n/                 en / ru / kk
 supabase/schema.sql     cloud database + security rules
 ```
+
+## 3D parts
+
+The part shapes come from the [LDraw.org Parts Library](https://www.ldraw.org/) (CC BY 4.0 / CC BY 2.0, by its contributors) and are packed into `public/parts/` by `scripts/ldraw/build_parts.py`. Part masses are typical values, and a team can correct any of them.
 
 ## Tools installed for development
 

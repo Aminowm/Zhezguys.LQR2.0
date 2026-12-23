@@ -355,7 +355,7 @@ export const en = {
   "builder.solo": "Isolate",
   "builder.tabParts": "LEGO parts",
   "builder.tabSettings": "Wheels & motors",
-  "builder.search": "Search by name or number, e.g. 32278 or beam 15",
+  "builder.search": "Name or number, e.g. 32278",
   "builder.categories": "Categories",
   "builder.cat.all": "All",
   "builder.cat.spike": "SPIKE",
@@ -459,6 +459,10 @@ export const en = {
   "story.joinTitle": "Only your team sees your code",
   "story.joinText": "Create a team and give your teammates the six-letter code. You can work at the same time: the site joins everyone's changes.",
   "story.legal": "FIRST® LEGO® League, LEGO® and SPIKE™ are trademarks of their owners, who do not sponsor this site. 3D part shapes:",
+  "unit.mm": "mm",
+  "unit.ms": "ms",
+  "unit.mms": "mm/s",
+  "unit.gm2": "g·m²",
 };
 
 export type Dict = typeof en;

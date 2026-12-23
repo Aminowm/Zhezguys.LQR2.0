@@ -1,6 +1,7 @@
 // Side-by-side animated views of the three controllers.
 import { DEFAULT_PROFILE, RobotProfile } from "../sim/robot";
 import RobotShape from "./field/RobotShape";
+import { useT } from "../i18n";
 
 export interface ArenaRun {
   id: string;
@@ -67,6 +68,7 @@ export function TurnArena({ runs, target, time, profile = DEFAULT_PROFILE }: { r
 }
 
 export function StraightArena({ runs, distance, time, exaggerate = 10, profile = DEFAULT_PROFILE }: { runs: ArenaRun[]; distance: number; time: number; exaggerate?: number; profile?: RobotProfile }) {
+  const t = useT();
   const W = distance + 300;
   const laneH = 150;
   return (
@@ -91,7 +93,7 @@ export function StraightArena({ runs, distance, time, exaggerate = 10, profile =
                 <RobotShape x={0} y={0} heading={h * exaggerate * 0.3} profile={profile} color={r.color} />
               </g>
               <text x={-135} y={laneH * i + 34} fontSize="22" fontWeight="600" fill="var(--ink-2)">{r.label}</text>
-              <text x={-135} y={laneH * (i + 1) - 18} fontSize="20" fill="var(--muted)" className="num">{cy >= 0 ? "+" : ""}{cy.toFixed(1)} mm</text>
+              <text x={-135} y={laneH * (i + 1) - 18} fontSize="20" fill="var(--muted)" className="num">{cy >= 0 ? "+" : ""}{cy.toFixed(1)} {t("unit.mm")}</text>
             </g>
           );
         })}

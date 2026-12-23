@@ -26,7 +26,7 @@ export const MatLayer = memo(function MatLayer({ mode, grid }: Props) {
   for (let x = 0; x <= TABLE_W; x += 200)
     ticks.push(<text key={"tx" + x} x={x} y={-WALL / 2 + 9} fontSize="24" textAnchor="middle" fill="#d8d0bf" className="num">{x}</text>);
   for (let y = 200; y <= TABLE_H; y += 200)
-    ticks.push(<text key={"ty" + y} x={-WALL / 2} y={y + 8} fontSize="24" textAnchor="middle" fill="#d8d0bf" className="num">{y}</text>);
+    ticks.push(<text key={"ty" + y} transform={`translate(${-WALL / 2 + 9} ${y}) rotate(-90)`} fontSize="24" textAnchor="middle" fill="#d8d0bf" className="num">{y}</text>);
 
   return (
     <g>
