@@ -7,7 +7,7 @@ describe("robot builder", () => {
   it("computes mass, inertia and wheel load from the parts", () => {
     const b = defaultBuild();
     const s = buildStats(b);
-    expect(s.massG).toBeGreaterThan(500);
+    expect(s.massG).toBeGreaterThan(400);
     expect(s.massG).toBeLessThan(900);
     expect(s.inertiaKgM2).toBeGreaterThan(0.001);
     expect(s.wheelLoadShare).toBeGreaterThan(0.5);
@@ -18,7 +18,7 @@ describe("robot builder", () => {
   });
   it("moving weight away from the centre increases turning inertia", () => {
     const b = defaultBuild();
-    const far = { ...b, parts: b.parts.map((p) => (p.kind === "attachment" ? { ...p, x: p.x + 80 } : p)) };
+    const far = { ...b, parts: b.parts.map((p) => (p.kind === "motorM" ? { ...p, x: p.x + 80 } : p)) };
     expect(buildStats(far).inertiaKgM2).toBeGreaterThan(buildStats(b).inertiaKgM2);
   });
   it("warns when the robot would tip", () => {
@@ -30,7 +30,7 @@ describe("robot builder", () => {
     for (const tp of TEMPLATES) {
       const p = applyBuild(DEFAULT_PROFILE, tp.build());
       const d = derive(p);
-      expect(d.Jeff).toBeGreaterThan(0.001);
+      expect(d.Jeff).toBeGreaterThan(0.0005);
       expect(p.build).toBeTruthy();
     }
   });

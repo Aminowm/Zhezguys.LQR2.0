@@ -1,7 +1,9 @@
 import type { ReactElement as JSXEl } from "react";
 import type { RobotProfile } from "../../sim/robot";
 import { BentGlyph } from "../builder/BentGlyph";
-import { bentProfile, turns } from "../../robot/bentBeams";
+import { bentProfile } from "../../robot/bentBeams";
+import { turnsOf } from "../../robot/pose";
+import { useRobotTop } from "../robot3d/useTopImage";
 import { buildStats, fixedParts, wheelWidth } from "../../robot/build";
 
 interface Props {
@@ -19,6 +21,7 @@ interface Props {
 /** Top view of the team's robot in table millimetres (drawn from the robot builder when available). */
 export default function RobotShape({ x, y, heading, profile, color, label, opacity = 1, ghost, selected }: Props) {
   const b = profile.build;
+  const top = useRobotTop(ghost ? undefined : b);
   let front = profile.axleToFrontMm;
   let back = profile.lengthMm - profile.axleToFrontMm;
   let half = profile.widthMm / 2;
@@ -46,7 +49,9 @@ export default function RobotShape({ x, y, heading, profile, color, label, opaci
   );
 
   let body: JSXEl | null = null;
-  if (!ghost && b) {
+  if (top) {
+    body = <image href={top.url} x={top.x} y={top.y} width={top.w} height={top.h} preserveAspectRatio="none" />;
+  } else if (!ghost && b) {
     const f = fixedParts(b);
     const ww = wheelWidth(b.wheelDiameterMm);
     body = (
@@ -60,7 +65,7 @@ export default function RobotShape({ x, y, heading, profile, color, label, opaci
             const shape = bentProfile(p);
             if (shape) return (
               <g key={p.id} transform={`translate(${p.x} ${p.y}) rotate(90)`}>
-                <BentGlyph shape={shape} color={p.color ?? fill} rotation={turns(p)} />
+                <BentGlyph shape={shape} color={p.color ?? fill} rotation={turnsOf(p)} />
               </g>
             );
             const op = p.kind === "frame" ? 0.22 : p.kind === "attachment" ? 0.55 : p.kind === "openFrame" ? 0.6 : 1;

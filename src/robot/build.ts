@@ -6,9 +6,9 @@
 // Robot frame: x = forward (mm), y = right (mm), z = up (mm, 0 = floor),
 // origin (x, y) = middle of the wheel axle.
 
-import { footprint } from "./bentBeams";
 import type { RobotProfile } from "../sim/robot";
 import { CATALOG_BY_ID, CatalogItem, partMass } from "./catalog";
+import { boxOf, drivePoses, SHAFT_OFFSET } from "./pose";
 
 export type PartKind =
   | "hub" | "motorL" | "motorM" | "colorSensor" | "distanceSensor" | "forceSensor"
@@ -18,7 +18,9 @@ export interface Part {
   id: string;
   kind: PartKind;
   catalogId?: string;
-  quarterTurns?: number; // clockwise in the top view for asymmetric beams
+  quarterTurns?: number; // clockwise from above
+  tip?: number; // quarter turns nose up
+  roll?: number; // quarter turns over its side
   x: number; // centre, forward
   y: number; // centre, right
   z?: number; // bottom height above the floor
@@ -36,6 +38,8 @@ export interface RobotBuild {
   wheelDiameterMm: number;
   axleTrackMm: number;
   driveMotor: "medium" | "large";
+  /** which way the drive motor bodies point from the axle (back if missing) */
+  driveDir?: "back" | "front";
   caster: "ball" | "skid";
   casterX: number; // mm, + in front of the axle
   /** kitchen-scale reading; scales every part so the total matches */
@@ -60,11 +64,11 @@ export interface PartSpec {
 // SPIKE Prime part sizes (1 stud = 8 mm).
 export const PART_SPECS: Record<PartKind, PartSpec> = {
   hub: { len: 88, wid: 56, h: 32, mass: 162, catalogId: "hub" },
-  motorL: { len: 56, wid: 40, h: 32, mass: 58, catalogId: "motorL" },
-  motorM: { len: 48, wid: 32, h: 24, mass: 40, catalogId: "motorM" },
+  motorL: { len: 72, wid: 40, h: 32, mass: 58, catalogId: "motorL" },
+  motorM: { len: 72, wid: 24, h: 32, mass: 40, catalogId: "motorM" },
   colorSensor: { len: 24, wid: 24, h: 24, mass: 13, catalogId: "color" },
-  distanceSensor: { len: 24, wid: 56, h: 24, mass: 19, catalogId: "distance" },
-  forceSensor: { len: 24, wid: 24, h: 24, mass: 17, catalogId: "force" },
+  distanceSensor: { len: 32, wid: 56, h: 24, mass: 19, catalogId: "distance" },
+  forceSensor: { len: 48, wid: 24, h: 24, mass: 17, catalogId: "force" },
   frame: { len: 160, wid: 120, h: 8, mass: 0, resizable: true }, // mass from area
   attachment: { len: 48, wid: 64, h: 24, mass: 60, resizable: true },
   beam: { len: 120, wid: 8, h: 8, mass: 3.08, catalogId: "beam15" },
@@ -76,9 +80,8 @@ export const PART_SPECS: Record<PartKind, PartSpec> = {
 export const FRAME_G_PER_MM2 = 0.006;
 
 export function wheelWidth(d: number) {
-  if (d <= 58) return 14;
-  if (d <= 70) return 20;
-  return 28;
+  // both SPIKE wheels (56 and 88 mm) are 14 mm wide
+  return d > 58 && d <= 70 ? 20 : 14;
 }
 export function wheelMass(d: number) {
   return Math.round(12 + ((d - 56) / 32) * 28);
@@ -102,7 +105,7 @@ export function massOfPart(p: Part, b: RobotBuild) {
 }
 
 export function partHeight(p: Part) {
-  return p.h ?? PART_SPECS[p.kind].h;
+  return boxOf({ ...p, h: p.h ?? PART_SPECS[p.kind].h }).h;
 }
 /** Default bottom height: parts sit on the chassis just above the axle. */
 export function partZ(p: Part, b: RobotBuild) {
@@ -113,21 +116,14 @@ export function partZ(p: Part, b: RobotBuild) {
 export function fixedParts(b: RobotBuild) {
   const ww = wheelWidth(b.wheelDiameterMm);
   const ms = driveMotorSpec(b);
-  const yWheel = b.axleTrackMm / 2;
-  const yMotor = Math.max(ms.wid / 2 + 4, yWheel - ww / 2 - 4 - ms.wid / 2);
-  const xMotor = -(ms.len / 2 - 14); // output shaft ~14 mm from the front of the motor
-  const r = b.wheelDiameterMm / 2;
   const wm = wheelMassOf(b);
-  const mm = b.driveMotor === "large" ? partMass("motorL", b.massOverride) : partMass("motorM", b.massOverride);
+  const mm = partMass(b.driveMotor === "large" ? "motorL" : "motorM", b.massOverride);
+  const poses = drivePoses(b);
+  // the shaft points sideways, so the motor's 32 mm runs across the robot
+  const x = b.driveDir === "front" ? SHAFT_OFFSET : -SHAFT_OFFSET;
   return {
-    wheels: [
-      { y: -yWheel, len: b.wheelDiameterMm, wid: ww, mass: wm, z: 0, h: b.wheelDiameterMm },
-      { y: yWheel, len: b.wheelDiameterMm, wid: ww, mass: wm, z: 0, h: b.wheelDiameterMm },
-    ],
-    motors: [
-      { x: xMotor, y: -yMotor, len: ms.len, wid: ms.wid, mass: mm, z: r - ms.h / 2, h: ms.h },
-      { x: xMotor, y: yMotor, len: ms.len, wid: ms.wid, mass: mm, z: r - ms.h / 2, h: ms.h },
-    ],
+    wheels: poses.map((d) => ({ y: d.wheel.pos[0], len: b.wheelDiameterMm, wid: ww, mass: wm, z: 0, h: b.wheelDiameterMm })),
+    motors: poses.map((d) => ({ x, y: d.motor.pos[0], len: ms.len, wid: ms.h, mass: mm, z: b.wheelDiameterMm / 2 - ms.wid / 2, h: ms.wid })),
   };
 }
 
@@ -155,8 +151,8 @@ export function buildStats(b: RobotBuild): BuildStats {
   const placed: M[] = [
     ...f.wheels.map((w) => ({ x: 0, ...w })),
     ...f.motors,
-    { x: b.casterX, y: 0, z: 0, len: 24, wid: 24, h: 16, mass: casterMass },
-    ...b.parts.map((p) => ({ x: p.x, y: p.y, z: partZ(p, b), ...footprint(p), h: partHeight(p), mass: massOfPart(p, b) })),
+    { x: b.casterX, y: 0, z: 0, len: b.caster === "ball" ? 24 : 8, wid: 40, h: b.caster === "ball" ? 40 : 24, mass: casterMass },
+    ...b.parts.map((p) => ({ x: p.x, y: p.y, z: partZ(p, b), ...boxOf({ ...p, h: partHeight(p) }), mass: massOfPart(p, b) })),
   ];
   // small counted parts sit spread over the structure: put them at its centroid
   let bulkMass = 0;
@@ -248,19 +244,32 @@ export function applyBuild(p: RobotProfile, b: RobotBuild): RobotProfile {
 let n = 0;
 export const partId = () => `p${Date.now().toString(36)}${(n++).toString(36)}`;
 
-export function newPart(kind: PartKind, x = 40, y = 0): Part {
-  const s = PART_SPECS[kind];
-  return { id: partId(), kind, catalogId: s.catalogId, x, y, len: s.len, wid: s.wid, h: s.h, mass: s.mass };
-}
-
 export function newPartFromCatalog(c: CatalogItem, x = 40, y = 0, z?: number): Part {
   return { id: partId(), kind: c.kind!, catalogId: c.id === "chassis" || c.id === "block" ? undefined : c.id, x, y, z, len: c.len!, wid: c.wid!, h: c.h, mass: c.mass, name: undefined };
 }
 
-const P = (id: string, kind: PartKind, x: number, y: number, extra: Partial<Part> = {}): Part => {
-  const s = PART_SPECS[kind];
-  return { id, kind, catalogId: s.catalogId, x, y, len: s.len, wid: s.wid, h: s.h, mass: s.mass, ...extra };
+type Turn = "flat" | "across" | "up" | "crossflat" | "crossup";
+// the poses beams take on a real chassis; without one a beam points forward with its holes sideways
+const TURNS: Record<Turn, Partial<Part>> = {
+  flat: { roll: 1 }, // points forward, holes up
+  across: { quarterTurns: 1 }, // side to side, holes forward
+  crossflat: { quarterTurns: 1, roll: 1 }, // side to side, holes up
+  up: { tip: 1 }, // stands, holes sideways
+  crossup: { quarterTurns: 1, tip: 1 }, // stands, holes forward
 };
+const SIDE = { roll: 3 }; // motor shaft to the right; roll 1 = to the left
+
+/** Places a catalog part: middle x (forward) and y (right), bottom z. */
+const P = (id: string, catalogId: string, x: number, y: number, z: number, turn: Partial<Part> | Turn = {}, color?: string): Part => {
+  const p: Part = { ...newPartFromCatalog(CATALOG_BY_ID[catalogId], x, y, z), id, ...(typeof turn === "string" ? TURNS[turn] : turn) };
+  if (color) p.color = color;
+  return { ...p, ...boxOf(p) };
+};
+
+const C = { black: "#212121", gray: "#A0A5A9", yellow: "#F2CD37", azure: "#36AEBF", orange: "#FE8A18", white: "#F4F4F4" };
+
+// Every template can be built from a real SPIKE Prime set plus expansion: each part
+// meets its neighbours hole to hole (checked in build.test.ts).
 
 /** A typical FLL robot with 88 mm wheels — the starting point for new teams. */
 export function defaultBuild(): RobotBuild {
@@ -270,17 +279,24 @@ export function defaultBuild(): RobotBuild {
     axleTrackMm: 112,
     driveMotor: "medium",
     caster: "ball",
-    casterX: 112,
+    casterX: 72,
     parts: [
-      P("frameL", "openFrame", 16, -40, { catalogId: "frame1115", len: 120, wid: 88, z: 40 }),
-      P("b1", "beam", 16, -76, { catalogId: "beam15", len: 120, z: 32 }),
-      P("b2", "beam", 16, 76, { catalogId: "beam15", len: 120, z: 32 }),
-      P("b3", "beam", 72, 0, { catalogId: "beam11", len: 8, wid: 88, z: 32 }),
-      P("hub1", "hub", -4, 0, { z: 50 }),
-      P("mA", "motorM", 84, -44, { z: 24 }),
-      P("mE", "motorM", 84, 44, { z: 24 }),
-      P("col1", "colorSensor", 104, 0, { z: 8 }),
-      { id: "arm1", kind: "attachment", x: 132, y: 0, z: 24, len: 32, wid: 96, h: 24, mass: 70 },
+      P("chassis", "frame1115", 16, 0, 56, {}, C.black),
+      P("rear", "beam11", -56, 0, 56, "crossflat", C.gray),
+      P("hubF", "beam11", 40, 0, 64, "crossflat", C.gray),
+      P("hubB", "beam11", -40, 0, 64, "crossflat", C.gray),
+      P("hub1", "hub", 0, 0, 72),
+      P("mA", "motorM", 56, -36, 32, { roll: 1 }),
+      P("mE", "motorM", 56, 36, 32, SIDE),
+      P("postL", "beam7", 80, -16, 16, "crossup", C.gray),
+      P("postR", "beam7", 80, 16, 16, "crossup", C.gray),
+      P("sensorBar", "beam5", 88, 0, 24, "across", C.gray),
+      P("col1", "color", 104, 0, 8, { quarterTurns: 1 }),
+      P("railL", "beam7", 96, -24, 24, "flat", C.black),
+      P("railR", "beam7", 96, 24, 24, "flat", C.black),
+      P("bumper", "beam15", 120, 0, 32, "crossflat", C.gray),
+      P("armL", "bent9a", 91.2, -56, 40, { quarterTurns: 2, roll: 1 }, C.yellow),
+      P("armR", "bent9a", 91.2, 56, 40, { quarterTurns: 2, roll: 1 }, C.yellow),
     ],
     bulk: { pinBlack: 40, pinAxle: 12, axle5: 4, axle8: 2, conPerp: 6, bush: 6 },
   };
@@ -293,18 +309,21 @@ export const TEMPLATES: { id: string; build: () => RobotBuild }[] = [
     build: () => ({
       wheelDiameterMm: 56,
       wheelId: "wheel56",
-      axleTrackMm: 96,
+      axleTrackMm: 80,
       driveMotor: "medium",
       caster: "ball",
-      casterX: 88,
+      casterX: 56,
       parts: [
-        P("frame1", "openFrame", 40, 0, { catalogId: "frame711", len: 88, wid: 56, z: 20 }),
-        P("b1", "beam", 40, -60, { catalogId: "beam15", len: 120, z: 20 }),
-        P("b2", "beam", 40, 60, { catalogId: "beam15", len: 120, z: 20 }),
-        P("hub1", "hub", 44, 0, { z: 30 }),
-        P("mA", "motorM", -24, -32, { z: 28 }),
-        P("mE", "motorM", -24, 32, { z: 28 }),
-        P("col1", "colorSensor", 116, 0, { z: 6 }),
+        P("chassis", "frame711", 16, 0, 40, {}, C.black),
+        P("hubF", "beam7", 56, 0, 48, "crossflat", C.gray),
+        P("hubB", "beam7", -24, 0, 48, "crossflat", C.gray),
+        P("hub1", "hub", 16, 0, 56),
+        P("postL", "beam5", 64, -16, 16, "crossup", C.gray),
+        P("postR", "beam5", 64, 16, 16, "crossup", C.gray),
+        P("front", "beam11", 72, 0, 32, "across", C.yellow),
+        P("mA", "motorM", 88, 0, 32, { quarterTurns: 1 }),
+        P("col1", "color", 88, 24, 8, { quarterTurns: 1 }),
+        P("arm", "beam9", 104, 24, 64, "flat", C.azure),
       ],
       bulk: { pinBlack: 28, pinAxle: 8, axle5: 2, conPerp: 4 },
     }),
@@ -314,18 +333,25 @@ export const TEMPLATES: { id: string; build: () => RobotBuild }[] = [
     build: () => ({
       wheelDiameterMm: 88,
       wheelId: "wheel88",
-      axleTrackMm: 136,
+      axleTrackMm: 144,
       driveMotor: "large",
       caster: "skid",
-      casterX: 128,
+      casterX: 72,
       parts: [
-        { id: "frame1", kind: "frame", x: 8, y: 0, z: 36, len: 256, wid: 184, h: 8, mass: 0 },
-        P("hub1", "hub", -16, 0, { z: 46 }),
-        P("mA", "motorL", 92, -48, { z: 30 }),
-        P("mE", "motorL", 92, 48, { z: 30 }),
-        P("col1", "colorSensor", 116, -16, { z: 8 }),
-        P("col2", "colorSensor", 116, 16, { z: 8 }),
-        { id: "arm1", kind: "attachment", x: 148, y: 0, z: 30, len: 40, wid: 128, h: 32, mass: 120 },
+        P("chassis", "frame1115", 16, 0, 64, {}, C.black),
+        P("rear", "beam15", -56, 0, 64, "crossflat", C.gray),
+        P("hubF", "beam11", 40, 0, 72, "crossflat", C.gray),
+        P("hubB", "beam11", -40, 0, 72, "crossflat", C.gray),
+        P("hub1", "hub", 0, 0, 80),
+        P("mA", "motorL", 56, -52, 24, { roll: 1 }),
+        P("mE", "motorL", 56, 52, 24, SIDE),
+        P("postL", "beam7", 80, -16, 16, "crossup", C.gray),
+        P("postR", "beam7", 80, 16, 16, "crossup", C.gray),
+        P("sensorBar", "beam7", 88, 0, 24, "across", C.gray),
+        P("armL", "bent9a", 91.2, -72, 40, { quarterTurns: 2, roll: 1 }, C.orange),
+        P("armR", "bent9a", 91.2, 72, 40, { quarterTurns: 2, roll: 1 }, C.orange),
+        P("col1", "color", 104, -16, 8, { quarterTurns: 1 }),
+        P("col2", "color", 104, 16, 8, { quarterTurns: 1 }),
       ],
       bulk: { pinBlack: 60, pinAxle: 20, axle8: 6, conPerp: 10, gear24: 2 },
     }),

@@ -37,11 +37,11 @@ const axle = (n: number, num: string, mass: number): CatalogItem => ({
 export const CATALOG: CatalogItem[] = [
   // SPIKE Prime electronics
   { id: "hub", num: "45601", cat: "spike", en: "SPIKE Prime Large Hub (with battery)", ru: "Хаб SPIKE Prime (с батареей)", mass: 162, kind: "hub", len: 88, wid: 56, h: 32 },
-  { id: "motorL", num: "45602", cat: "spike", en: "Large Angular Motor", ru: "Большой мотор", mass: 58, kind: "motorL", len: 56, wid: 40, h: 32 },
-  { id: "motorM", num: "45603", cat: "spike", en: "Medium Angular Motor", ru: "Средний мотор", mass: 40, kind: "motorM", len: 48, wid: 32, h: 24 },
+  { id: "motorL", num: "45602", cat: "spike", en: "Large Angular Motor", ru: "Большой мотор", mass: 58, kind: "motorL", len: 72, wid: 40, h: 32 },
+  { id: "motorM", num: "45603", cat: "spike", en: "Medium Angular Motor", ru: "Средний мотор", mass: 40, kind: "motorM", len: 72, wid: 24, h: 32 },
   { id: "color", num: "45605", cat: "spike", en: "Color Sensor", ru: "Датчик цвета", mass: 13, kind: "colorSensor", len: 24, wid: 24, h: 24 },
-  { id: "distance", num: "45604", cat: "spike", en: "Distance Sensor", ru: "Датчик расстояния", mass: 19, kind: "distanceSensor", len: 24, wid: 56, h: 24 },
-  { id: "force", num: "45606", cat: "spike", en: "Force Sensor", ru: "Датчик силы", mass: 17, kind: "forceSensor", len: 24, wid: 24, h: 24 },
+  { id: "distance", num: "45604", cat: "spike", en: "Distance Sensor", ru: "Датчик расстояния", mass: 19, kind: "distanceSensor", len: 32, wid: 56, h: 24 },
+  { id: "force", num: "45606", cat: "spike", en: "Force Sensor", ru: "Датчик силы", mass: 17, kind: "forceSensor", len: 48, wid: 24, h: 24 },
 
   // thick liftarms
   { id: "beam1", num: "18654", cat: "beams", en: "Technic Liftarm 1×1 Thick", ru: "Балка 1×1 толстая", mass: 0.2, kind: "beam", len: 8, wid: 8, h: 8 },

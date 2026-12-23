@@ -34,20 +34,3 @@ export function bentProfile(p: Pick<Part, "kind" | "catalogId">) {
   const id = p.catalogId;
   if (p.kind === "beam" && id && Object.hasOwn(BENT_BEAMS, id)) return BENT_BEAMS[id as keyof typeof BENT_BEAMS];
 }
-
-// Older saves recorded rotation only by swapping the two dimensions.
-export function turns(p: Part) {
-  return p.quarterTurns ?? (p.wid > p.len ? 1 : 0);
-}
-
-export function rotatePart(p: Part): Partial<Part> {
-  const shape = bentProfile(p);
-  if (!shape) return { len: p.wid, wid: p.len };
-  const quarterTurns = (turns(p) + 1) % 4;
-  return { quarterTurns, ...footprint(p, shape, quarterTurns) };
-}
-
-export function footprint(p: Part, shape = bentProfile(p), rotation = turns(p)) {
-  if (!shape) return { len: p.len, wid: p.wid };
-  return rotation % 2 ? { len: shape.wid, wid: shape.len } : { len: shape.len, wid: shape.wid };
-}

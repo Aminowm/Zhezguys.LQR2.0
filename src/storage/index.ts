@@ -9,5 +9,8 @@ const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
 const url = rawUrl.replace(/\/(rest|auth)\/v1\/?$/, "").replace(/\/+$/, "");
 const key = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || SUPABASE.publishableKey;
 
-export const storage: StorageAdapter = url && key ? new SupabaseAdapter(url, key) : new LocalAdapter();
+// VITE_STORAGE=local keeps accounts in the browser (used for development and browser tests).
+const local = import.meta.env.VITE_STORAGE === "local";
+
+export const storage: StorageAdapter = url && key && !local ? new SupabaseAdapter(url, key) : new LocalAdapter();
 export * from "./types";

@@ -5,9 +5,12 @@ import { RotateCw, Copy, Trash2, AlertTriangle, Scale, Move, Box, LayoutGrid, Ar
 import { useLang, useT, DictKey } from "../i18n";
 import { useApp } from "../state/app";
 import {
-  buildStats, fixedParts, massOfPart, newPart, Part, PartKind, PART_SPECS, RobotBuild, TEMPLATES, wheelWidth, partId, partZ,
+  buildStats, fixedParts, massOfPart, Part, PartKind, PART_SPECS, RobotBuild, TEMPLATES, wheelWidth, partId, partZ,
 } from "../robot/build";
-import { bentProfile, turns, rotatePart } from "../robot/bentBeams";
+import { bentProfile } from "../robot/bentBeams";
+import { geoOf, rotationOf, turnPart, turnsOf } from "../robot/pose";
+import { usePartTop } from "./robot3d/useTopImage";
+import { paintedRobot } from "../robot/paint";
 import { BentGlyph } from "./builder/BentGlyph";
 import { CATALOG_BY_ID } from "../robot/catalog";
 import CatalogPanel, { useItemName } from "./builder/CatalogPanel";
@@ -168,7 +171,7 @@ function TopView({ b, onChange, sel, setSel }: { b: RobotBuild; onChange(b: Robo
             }}
           >
             {shape ? (
-              <BentGlyph shape={shape} rotation={turns(p)} selected={p.id === sel} color={partColor(p)} />
+              <BentGlyph shape={shape} rotation={turnsOf(p)} selected={p.id === sel} color={partColor(p)} />
             ) : (
               <PartGlyph kind={p.kind} len={p.len} wid={p.wid} selected={p.id === sel} thin={(p.h ?? 8) <= 4.5} />
             )}
@@ -236,7 +239,7 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
       else if (e.key === "ArrowRight") setPart(selected.id, { y: selected.y + step });
       else if (e.key === "PageUp" || e.key === "+") setPart(selected.id, { z: z + 8 });
       else if (e.key === "PageDown" || e.key === "-") setPart(selected.id, { z: Math.max(0, z - 8) });
-      else if (e.key.toLowerCase() === "r") setPart(selected.id, rotatePart(selected));
+      else if (e.key.toLowerCase() === "r") setPart(selected.id, turnPart(selected));
       else return;
       e.preventDefault();
     };
@@ -301,7 +304,7 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
                   <button type="button" className="icon-btn sm round" title={t("builder.layerDown")} aria-label={t("builder.layerDown")} onClick={() => setPart(selected.id, { z: Math.max(0, partZ(selected, b) - 8) })}><ArrowDown size={16} /></button>
                   <span className="num small" title={t("builder.height")} style={{ minWidth: 52, textAlign: "center" }}>z {Math.round(partZ(selected, b))}</span>
                   <button type="button" className="icon-btn sm round" title={t("builder.layerUp")} aria-label={t("builder.layerUp")} onClick={() => setPart(selected.id, { z: partZ(selected, b) + 8 })}><ArrowUp size={16} /></button>
-                  <button type="button" className="icon-btn sm round" title={t("builder.rotate")} aria-label={t("builder.rotate")} onClick={() => setPart(selected.id, rotatePart(selected))}><RotateCw size={16} /></button>
+                  <button type="button" className="icon-btn sm round" title={t("builder.rotate")} aria-label={t("builder.rotate")} onClick={() => setPart(selected.id, turnPart(selected))}><RotateCw size={16} /></button>
                   <button type="button" className="icon-btn sm round" title={t("builder.duplicate")} aria-label={t("builder.duplicate")} onClick={() => { const c = { ...selected, id: partId(), y: selected.y + 16 }; onChange({ ...b, parts: [...b.parts, c] }); setSel(c.id); }}><Copy size={16} /></button>
                   <button type="button" className="icon-btn sm round" title={t("common.delete")} aria-label={t("common.delete")} onClick={() => { onChange({ ...b, parts: b.parts.filter((p) => p.id !== selected.id) }); setSel(null); }}><Trash2 size={16} /></button>
                 </div>
@@ -458,4 +461,3 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
   );
 }
 
-export { newPart };

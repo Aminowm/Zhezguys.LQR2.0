@@ -3,7 +3,8 @@ import { Search, Plus, Minus, Check, Package } from "lucide-react";
 import { useLang, useT, DictKey } from "../../i18n";
 import { CATALOG_BY_ID, CATS, Cat, CatalogItem, partMass, searchCatalog } from "../../robot/catalog";
 import { driveMotorSpec, massOfPart, newPartFromCatalog, partHeight, partZ, RobotBuild, wheelWidth } from "../../robot/build";
-import { bentProfile, footprint } from "../../robot/bentBeams";
+import { bentProfile } from "../../robot/bentBeams";
+import { boxOf } from "../../robot/pose";
 import { BentGlyph } from "./BentGlyph";
 import NumInput from "../ui/NumInput";
 
@@ -37,7 +38,7 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
         const overWheel = p.wid + wheelWidth(b.wheelDiameterMm) > b.axleTrackMm;
         let top = overWheel ? b.wheelDiameterMm : (b.wheelDiameterMm + driveMotorSpec(b).h) / 2;
         for (const other of b.parts) {
-          const { len, wid } = footprint(other);
+          const { len, wid } = boxOf(other);
           if (2 * Math.abs(other.x) < len + p.len && 2 * Math.abs(other.y) < wid + p.wid) {
             top = Math.max(top, partZ(other, b) + partHeight(other));
           }
