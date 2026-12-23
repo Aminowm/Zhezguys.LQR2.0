@@ -1,14 +1,15 @@
 // Robot configurator: 3D view or top view + LEGO parts catalog + live physics numbers.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { RotateCw, Copy, Trash2, AlertTriangle, Scale, Move, Box, LayoutGrid, ArrowUp, ArrowDown, Loader2, Boxes, SlidersHorizontal } from "lucide-react";
+import { RotateCw, Copy, Trash2, AlertTriangle, Scale, Move, Box, LayoutGrid, ArrowUp, ArrowDown, Loader2, Boxes, SlidersHorizontal, Link2Off, FlipVertical2, FlipHorizontal2 } from "lucide-react";
 import { useLang, useT, DictKey } from "../i18n";
 import { useApp } from "../state/app";
 import {
   buildStats, fixedParts, massOfPart, Part, PartKind, PART_SPECS, RobotBuild, TEMPLATES, wheelWidth, partId, partZ,
 } from "../robot/build";
 import { bentProfile } from "../robot/bentBeams";
-import { geoOf, rotationOf, turnPart, turnsOf } from "../robot/pose";
+import { geoOf, Placed, turnPart, turnsOf } from "../robot/pose";
+import { letterOf } from "../lib/browser";
 import { usePartTop } from "./robot3d/useTopImage";
 import { paintedRobot } from "../robot/paint";
 import { BentGlyph } from "./builder/BentGlyph";
@@ -25,71 +26,21 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 // top view: screen x = robot y, screen y = −robot x
 const VB = { x: -230, y: -260, w: 460, h: 480 };
 
-export function PartGlyph({ kind, len, wid, selected, thin }: { kind: PartKind; len: number; wid: number; selected?: boolean; thin?: boolean }) {
-  const w = wid;
-  const h = len;
-  const sel = selected ? { stroke: "var(--primary)", strokeWidth: 3 } : {};
-  switch (kind) {
-    case "hub":
-      return (
-        <g>
-          <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="7" fill="#f5f6fa" stroke="#aeb6cc" strokeWidth="1.5" {...sel} />
-          <rect x={-w / 2 + 8} y={-h / 2 + 10} width={w - 16} height={w - 16} rx="4" fill="#1b2238" />
-          <circle cx="0" cy={h / 2 - 14} r="6" fill="#d7dbe6" stroke="#9aa3b8" />
-        </g>
-      );
-    case "motorL":
-    case "motorM":
-      return (
-        <g>
-          <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="8" fill="#f5f6fa" stroke="#aeb6cc" strokeWidth="1.5" {...sel} />
-          <circle cx="0" cy={-h / 2 + 14} r={Math.min(w, 28) / 2 - 2} fill="#14a3c8" />
-          <circle cx="0" cy={-h / 2 + 14} r="4" fill="#ffffff" />
-        </g>
-      );
-    case "colorSensor":
-    case "forceSensor":
-    case "distanceSensor":
-      return (
-        <g>
-          <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="5" fill="#ffffff" stroke="#9aa3b8" strokeWidth="1.5" {...sel} />
-          {kind === "distanceSensor" ? (
-            <>
-              <circle cx={-w / 4} cy="0" r="7" fill="#1b2238" />
-              <circle cx={w / 4} cy="0" r="7" fill="#1b2238" />
-            </>
-          ) : (
-            <circle cx="0" cy="0" r="6" fill={kind === "colorSensor" ? "#1b2238" : "#e0a000"} />
-          )}
-        </g>
-      );
-    case "frame":
-      return <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="10" fill="#3f6fe0" fillOpacity="0.14" stroke="#3f6fe0" strokeWidth="2" strokeDasharray="8 5" {...sel} />;
-    case "attachment":
-      return <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="6" fill="#f59e0b" fillOpacity="0.3" stroke="#c2780a" strokeWidth="2" {...sel} />;
-    case "openFrame":
-      return (
-        <g>
-          <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="4" fill="none" stroke="#c3cbe0" strokeWidth="8" />
-          <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="4" fill="none" stroke={selected ? "var(--primary)" : "#8f9bbd"} strokeWidth={selected ? 3 : 1} />
-        </g>
-      );
-    case "beam":
-    case "brick": {
-      const along = h >= w;
-      const n = Math.max(1, Math.round((along ? h : w) / 8));
-      const color = kind === "brick" ? "#f2c230" : thin ? "#8ccff5" : "#3aa7e8";
-      return (
-        <g>
-          <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="4" fill={color} stroke={selected ? "var(--primary)" : "#1b6fa8"} strokeWidth={selected ? 3 : 1} />
-          {Array.from({ length: n }, (_, i) => {
-            const c = -((along ? h : w) / 2) + 4 + i * 8;
-            return <circle key={i} cx={along ? 0 : c} cy={along ? c : 0} r="2.3" fill="#1b2a52" />;
-          })}
-        </g>
-      );
-    }
-  }
+/** Drawing of a part until its picture is ready, or when there is no real model (custom attachments, chassis estimate). */
+function PartGlyph({ kind, len, wid, selected, color }: { kind: PartKind; len: number; wid: number; selected?: boolean; color: string }) {
+  const soft = kind === "frame" || kind === "attachment";
+  return (
+    <rect x={-wid / 2} y={-len / 2} width={wid} height={len} rx={soft ? 8 : 4} fill={color} fillOpacity={kind === "frame" ? 0.18 : soft ? 0.45 : 1}
+      stroke={selected ? "var(--primary)" : color} strokeWidth={selected ? 3 : 1.5} strokeDasharray={kind === "frame" ? "8 5" : undefined} />
+  );
+}
+
+/** Real part seen from above. */
+function Sprite({ p, fallback }: { p: Placed & { color: string }; fallback?: React.ReactNode }) {
+  const img = usePartTop(p.geo, p.rot, p.color);
+  if (!img) return <>{fallback}</>;
+  const k = p.scale?.[1] ?? 1;
+  return <image href={img.url} x={img.x * k} y={img.y} width={img.w * k} height={img.h} preserveAspectRatio="none" transform="rotate(-90)" />;
 }
 
 type Drag = { kind: "part"; id: string; dx: number; dy: number } | { kind: "resize"; id: string } | { kind: "wheel" } | { kind: "caster" };
@@ -102,6 +53,7 @@ function TopView({ b, onChange, sel, setSel }: { b: RobotBuild; onChange(b: Robo
   const fixed = useMemo(() => fixedParts(b), [b]);
   const selected = b.parts.find((p) => p.id === sel) ?? null;
   const ww = wheelWidth(b.wheelDiameterMm);
+  const real = useMemo(() => new Map(paintedRobot(b).parts.map((p) => [p.id, p])), [b]);
   const toRobot = (e: { clientX: number; clientY: number }) => {
     const svg = svgRef.current!;
     const pt = svg.createSVGPoint();
@@ -135,7 +87,7 @@ function TopView({ b, onChange, sel, setSel }: { b: RobotBuild; onChange(b: Robo
       viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}
       width="100%"
       height="100%"
-      style={{ display: "block", touchAction: "none", background: "var(--surface-2)", borderRadius: 20 }}
+      style={{ display: "block", touchAction: "none", background: "var(--surface-2)" }}
       onPointerMove={onMove}
       onPointerUp={() => (drag.current = null)}
       onPointerCancel={() => (drag.current = null)}
@@ -151,14 +103,18 @@ function TopView({ b, onChange, sel, setSel }: { b: RobotBuild; onChange(b: Robo
       <rect x={VB.x} y={VB.y} width={VB.w} height={VB.h} fill="url(#studs)" />
       <line x1={VB.x} x2={VB.x + VB.w} y1="0" y2="0" stroke="var(--border-strong)" strokeDasharray="6 6" />
       <line y1={VB.y} y2={VB.y + VB.h} x1="0" x2="0" stroke="var(--border-strong)" strokeDasharray="6 6" />
-      <text x="0" y={VB.y + 18} textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--muted)">▲ {t("builder.front")}</text>
+      <text x="0" y={VB.y + 18} textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--muted)">{t("builder.front")}</text>
       {fixed.motors.map((m, i) => (
         <g key={"dm" + i} transform={`translate(${m.y} ${-m.x})`} style={{ pointerEvents: "none" }}>
-          <PartGlyph kind={b.driveMotor === "large" ? "motorL" : "motorM"} len={m.len} wid={m.wid} />
+          <Sprite p={real.get(`drive${i}`)!} fallback={<PartGlyph kind="motorM" len={m.len} wid={m.wid} color="#eceae4" />} />
         </g>
       ))}
       {sorted.map((p) => {
+        const model = real.get(p.id);
         const shape = bentProfile(p);
+        const drawing = shape
+          ? <BentGlyph shape={shape} rotation={turnsOf(p)} selected={p.id === sel} color={partColor(p)} />
+          : <PartGlyph kind={p.kind} len={p.len} wid={p.wid} selected={p.id === sel} color={model ? model.color : partColor(p)} />;
         return (
           <g
             key={p.id}
@@ -170,24 +126,21 @@ function TopView({ b, onChange, sel, setSel }: { b: RobotBuild; onChange(b: Robo
               start({ kind: "part", id: p.id, dx: r.x - p.x, dy: r.y - p.y })(e);
             }}
           >
-            {shape ? (
-              <BentGlyph shape={shape} rotation={turnsOf(p)} selected={p.id === sel} color={partColor(p)} />
-            ) : (
-              <PartGlyph kind={p.kind} len={p.len} wid={p.wid} selected={p.id === sel} thin={(p.h ?? 8) <= 4.5} />
-            )}
+            {model ? <Sprite p={model} fallback={drawing} /> : drawing}
+            {/* easy to hit even for thin beams */}
+            <rect x={-Math.max(14, p.wid) / 2} y={-Math.max(14, p.len) / 2} width={Math.max(14, p.wid)} height={Math.max(14, p.len)} rx="5" fill="transparent" stroke={p.id === sel ? "var(--primary)" : "none"} strokeWidth="2.5" />
           </g>
         );
       })}
       {fixed.wheels.map((w, i) => (
         <g key={"w" + i} transform={`translate(${w.y} 0)`} style={{ cursor: "ew-resize" }} onPointerDown={start({ kind: "wheel" })}>
-          <rect x={-ww / 2} y={-w.len / 2} width={ww} height={w.len} rx="6" fill="#1c2030" />
-          {Array.from({ length: 7 }, (_, k) => (
-            <line key={k} x1={-ww / 2 + 2} x2={ww / 2 - 2} y1={-w.len / 2 + ((k + 1) * w.len) / 8} y2={-w.len / 2 + ((k + 1) * w.len) / 8} stroke="#3b4256" strokeWidth="2" />
-          ))}
+          <Sprite p={real.get(`wheel${i}`)!} fallback={<rect x={-ww / 2} y={-w.len / 2} width={ww} height={w.len} rx="6" fill="#1c2030" />} />
+          <rect x="-14" y={-w.len / 2} width="28" height={w.len} fill="transparent" />
         </g>
       ))}
       <g transform={`translate(0 ${-b.casterX})`} style={{ cursor: "ns-resize" }} onPointerDown={start({ kind: "caster" })}>
-        {b.caster === "ball" ? <circle r="12" fill="#c8ccd6" stroke="#6b7390" strokeWidth="2" /> : <rect x="-14" y="-8" width="28" height="16" rx="8" fill="#c8ccd6" stroke="#6b7390" strokeWidth="2" />}
+        <Sprite p={real.get("caster")!} fallback={<circle r="12" fill="#c8ccd6" />} />
+        <circle r="16" fill="transparent" />
       </g>
       {selected && PART_SPECS[selected.kind].resizable && (
         <rect x={selected.y + selected.wid / 2 - 7} y={-(selected.x + selected.len / 2) - 7} width="14" height="14" rx="3" fill="var(--surface)" stroke="var(--primary)" strokeWidth="3" style={{ cursor: "nwse-resize" }} onPointerDown={start({ kind: "resize", id: selected.id })} />
@@ -222,6 +175,8 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
   const [sel, setSel] = useState<string | null>(null);
   const stats = useMemo(() => buildStats(b), [b]);
   const selected = b.parts.find((p) => p.id === sel) ?? null;
+  const joints = useMemo(() => paintedRobot(b), [b]);
+  const loose = b.parts.filter((p) => joints.loose.includes(p.id));
   const setPart = (id: string, patch: Partial<Part>) => onChange({ ...b, parts: b.parts.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
 
   useEffect(() => {
@@ -239,7 +194,7 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
       else if (e.key === "ArrowRight") setPart(selected.id, { y: selected.y + step });
       else if (e.key === "PageUp" || e.key === "+") setPart(selected.id, { z: z + 8 });
       else if (e.key === "PageDown" || e.key === "-") setPart(selected.id, { z: Math.max(0, z - 8) });
-      else if (e.key.toLowerCase() === "r") setPart(selected.id, turnPart(selected));
+      else if (letterOf(e) === "r") setPart(selected.id, turnPart(selected));
       else return;
       e.preventDefault();
     };
@@ -254,15 +209,8 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
     offCenter: "builder.warn.offCenter",
     highCom: "builder.warn.highCom",
   };
-  const selName = selected
-    ? selected.name
-      ? selected.name
-      : selected.catalogId && CATALOG_BY_ID[selected.catalogId]
-      ? name(CATALOG_BY_ID[selected.catalogId])
-      : selected.kind === "frame"
-        ? name(CATALOG_BY_ID.chassis)
-        : name(CATALOG_BY_ID.block)
-    : "";
+  const nameOf = (p: Part) => p.name || name(CATALOG_BY_ID[p.catalogId ?? ""] ?? CATALOG_BY_ID[p.kind === "frame" ? "chassis" : "block"]);
+  const selName = selected ? nameOf(selected) : "";
 
   return (
     <div className="builder">
@@ -298,13 +246,17 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
               <div className="row spread wrap" style={{ gap: 8 }}>
                 <div style={{ minWidth: 0 }}>
                   <strong>{selName}</strong>
-                  {selected.catalogId && CATALOG_BY_ID[selected.catalogId]?.num && <span className="tiny muted"> #{CATALOG_BY_ID[selected.catalogId].num}</span>}
+                  {selected.catalogId && CATALOG_BY_ID[selected.catalogId]?.num && <span className="tiny muted"> {CATALOG_BY_ID[selected.catalogId].num}</span>}
                 </div>
-                <div className="row" style={{ gap: 4 }}>
+                <div className="row wrap" style={{ gap: 4 }}>
                   <button type="button" className="icon-btn sm round" title={t("builder.layerDown")} aria-label={t("builder.layerDown")} onClick={() => setPart(selected.id, { z: Math.max(0, partZ(selected, b) - 8) })}><ArrowDown size={16} /></button>
                   <span className="num small" title={t("builder.height")} style={{ minWidth: 52, textAlign: "center" }}>z {Math.round(partZ(selected, b))}</span>
                   <button type="button" className="icon-btn sm round" title={t("builder.layerUp")} aria-label={t("builder.layerUp")} onClick={() => setPart(selected.id, { z: partZ(selected, b) + 8 })}><ArrowUp size={16} /></button>
                   <button type="button" className="icon-btn sm round" title={t("builder.rotate")} aria-label={t("builder.rotate")} onClick={() => setPart(selected.id, turnPart(selected))}><RotateCw size={16} /></button>
+                  {geoOf(selected) && <>
+                    <button type="button" className="icon-btn sm round" title={t("builder.tip")} aria-label={t("builder.tip")} onClick={() => setPart(selected.id, turnPart(selected, "tip"))}><FlipVertical2 size={16} /></button>
+                    <button type="button" className="icon-btn sm round" title={t("builder.roll")} aria-label={t("builder.roll")} onClick={() => setPart(selected.id, turnPart(selected, "roll"))}><FlipHorizontal2 size={16} /></button>
+                  </>}
                   <button type="button" className="icon-btn sm round" title={t("builder.duplicate")} aria-label={t("builder.duplicate")} onClick={() => { const c = { ...selected, id: partId(), y: selected.y + 16 }; onChange({ ...b, parts: [...b.parts, c] }); setSel(c.id); }}><Copy size={16} /></button>
                   <button type="button" className="icon-btn sm round" title={t("common.delete")} aria-label={t("common.delete")} onClick={() => { onChange({ ...b, parts: b.parts.filter((p) => p.id !== selected.id) }); setSel(null); }}><Trash2 size={16} /></button>
                 </div>
@@ -446,6 +398,17 @@ export default function RobotBuilder({ value: b, onChange }: Props) {
             <div className="stat"><span className="v">{Math.round(stats.wheelLoadShare * 100)} %</span><span className="k">{t("robot.wheelLoad")}</span></div>
             <div className="stat"><span className="v">{Math.round(stats.com.z)} mm</span><span className="k">{t("builder.comHeight")}</span></div>
           </div>
+          {loose.length > 0 && (
+            <div className="banner small" style={{ marginTop: 12 }}>
+              <Link2Off size={16} style={{ flex: "none" }} />
+              <span>
+                {t("builder.loose")}{" "}
+                {loose.map((p, i) => (
+                  <span key={p.id}>{i > 0 && ", "}<button type="button" className="link-btn" onClick={() => setSel(p.id)}>{nameOf(p)}</button></span>
+                ))}
+              </span>
+            </div>
+          )}
           {stats.warnings.length > 0 && (
             <div className="stack" style={{ gap: 6, marginTop: 12 }}>
               {stats.warnings.map((w) => (

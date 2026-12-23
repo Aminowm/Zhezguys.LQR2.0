@@ -3,12 +3,30 @@ import { Search, Plus, Minus, Check, Package } from "lucide-react";
 import { useLang, useT, DictKey } from "../../i18n";
 import { CATALOG_BY_ID, CATS, Cat, CatalogItem, partMass, searchCatalog } from "../../robot/catalog";
 import { driveMotorSpec, massOfPart, newPartFromCatalog, partHeight, partZ, RobotBuild, wheelWidth } from "../../robot/build";
-import { bentProfile } from "../../robot/bentBeams";
 import { boxOf } from "../../robot/pose";
-import { BentGlyph } from "./BentGlyph";
+import { PART_GEO, SMALL_PARTS } from "../../robot/parts.gen";
+import { partColor } from "../../robot/colors";
+import { PIN_BLACK, PIN_BLUE, WHITE } from "../../robot/paint";
+import { useThumbnail } from "../robot3d/useTopImage";
 import NumInput from "../ui/NumInput";
 
 const fmtG = (g: number) => (g >= 10 ? g.toFixed(0) : g >= 1 ? g.toFixed(1) : g.toFixed(2));
+
+/** usual LEGO colour of the small parts, by catalogue id */
+const SMALL_COLOR: Record<string, string> = {
+  pinBlack: PIN_BLACK, pin3: PIN_BLUE, pinAxle: PIN_BLUE, pinAxleTan: "#d7ba8c", pinAxle3: "#d7ba8c", pin3stop: PIN_BLACK,
+  axle4stop: "#6c6e68", conPerp: PIN_BLACK, conPerp3: PIN_BLACK, angle1: PIN_BLACK, angle2: PIN_BLACK, conDouble: PIN_BLACK, conPerpDouble: PIN_BLACK,
+  gear12b: PIN_BLACK, gear20b: "#d7ba8c", gear12bevel: "#d7ba8c", gear36b: PIN_BLACK, knob: PIN_BLACK, worm: PIN_BLACK,
+};
+const LIGHT_GRAY = "#A0A5A9";
+function Picture({ item }: { item: CatalogItem }) {
+  const geo = item.id === "pinBlack" ? "pin2" : item.id in PART_GEO || SMALL_PARTS.has(item.id) ? item.id : undefined;
+  const plastic = item.kind && ["beam", "openFrame", "brick"].includes(item.kind);
+  const even = item.cat === "axles" && /^axle\d+$/.test(item.id) && Number(item.id.slice(4)) % 2 === 0;
+  const color = plastic ? partColor(newPartFromCatalog(item)) : item.kind || item.wheelD ? WHITE : even ? PIN_BLACK : SMALL_COLOR[item.id] ?? LIGHT_GRAY;
+  const url = useThumbnail(geo, color);
+  return url ? <img className="catalog-pic" src={url} alt="" /> : <span className="catalog-pic" />;
+}
 
 export function useItemName() {
   const lang = useLang((s) => s.lang);
@@ -95,23 +113,17 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
       <div className="catalog-list" role="list">
         {items.length === 0 && <p className="small muted" style={{ padding: 8 }}>{t("builder.noResults")}</p>}
         {items.map((c) => {
-          const shape = c.kind && bentProfile({ kind: c.kind, catalogId: c.id });
           const qty = bulk[c.id] ?? 0;
           const inUse = c.wheelD ? b.wheelId === c.id : false;
           return (
             <div key={c.id} className="catalog-row" role="listitem">
-              <div style={{ minWidth: 0 }}>
+              <Picture item={c} />
+              <div className="grow">
                 <div className="catalog-name">{name(c)}</div>
                 <div className="tiny muted num">
-                  {c.num ? `#${c.num} · ` : ""}≈ {fmtG(partMass(c.id, b.massOverride))} g
-                  {!c.kind && !c.wheelD ? ` · ${t("builder.counted")}` : ""}
+                  {c.num && `${c.num}, `}{fmtG(partMass(c.id, b.massOverride))} g{!c.kind && !c.wheelD && `, ${t("builder.counted")}`}
                 </div>
               </div>
-              {shape && (
-                <svg width="56" height="34" viewBox="-35 -18 70 36" aria-hidden="true">
-                  <BentGlyph shape={shape} rotation={3} color="var(--primary)" />
-                </svg>
-              )}
               {qty > 0 && <span className="pill num">×{qty}</span>}
               <button
                 type="button"
@@ -161,7 +173,7 @@ export default function CatalogPanel({ value: b, onChange, onSelect }: { value: 
               <span className="catalog-name" style={{ flex: 1 }}>{name(c)}<span className="tiny muted"> #{c.num}</span></span>
               <span className="qty">
                 <button type="button" aria-label="−" onClick={() => setQty(id, n - 1)}><Minus size={13} /></button>
-                <input aria-label={name(c)} className="num" value={n} onChange={(e) => setQty(id, Math.max(0, Math.min(999, Number(e.target.value) || 0)))} />
+                <NumInput aria-label={name(c)} className="num" min={0} max={999} digits={0} value={n} onCommit={(v) => v !== undefined && v !== n && v > 0 && setQty(id, v)} />
                 <button type="button" aria-label="+" onClick={() => setQty(id, n + 1)}><Plus size={13} /></button>
               </span>
               <span className="unit-input" style={{ width: 84 }} title={t("builder.weighed")}>

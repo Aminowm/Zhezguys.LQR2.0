@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Bot, Code2, GitCompareArrows, LayoutGrid, LogOut, Moon, Sun, Users, Languages, ChevronDown, Check } from "lucide-react";
 import { useApp } from "../state/app";
@@ -31,7 +31,7 @@ function LangMenu() {
   return (
     <div ref={ref} style={{ position: "relative" }}>
       <button className="btn ghost sm" aria-haspopup="menu" aria-expanded={open} aria-label={t("nav.language")} onClick={() => setOpen((o) => !o)}>
-        <Languages size={16} /> {LANGS.find((l) => l.id === lang)?.short}
+        <Languages size={17} /> {LANGS.find((l) => l.id === lang)?.short}
       </button>
       <AnimatePresence>
         {open && (
@@ -68,12 +68,12 @@ function AccountMenu() {
   const ref = useRef<HTMLDivElement>(null);
   useOutside(ref, () => setOpen(false));
   if (!session) return null;
-  const initials = (session.user.firstName[0] ?? "") + (session.user.lastName[0] ?? "");
+  const initials = ([...session.user.firstName][0] ?? "") + ([...session.user.lastName][0] ?? "");
   return (
     <div ref={ref} style={{ position: "relative" }}>
-      <button className="btn ghost sm" aria-haspopup="menu" aria-expanded={open} aria-label={t("nav.account")} onClick={() => setOpen((o) => !o)}>
-        <span className="pill" style={{ background: "var(--primary-soft)", color: "var(--primary)", borderColor: "transparent" }}>{initials.toUpperCase()}</span>
-        <span className="small" style={{ maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis" }}>{session.team.name}</span>
+      <button className="btn ghost sm" style={{ paddingInline: 8 }} aria-haspopup="menu" aria-expanded={open} aria-label={t("nav.account")} onClick={() => setOpen((o) => !o)}>
+        <span className="avatar">{initials.toUpperCase()}</span>
+        <span className="small account-team" style={{ maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{session.team.name}</span>
         <ChevronDown size={14} />
       </button>
       <AnimatePresence>
@@ -95,6 +95,9 @@ function AccountMenu() {
 export default function Nav() {
   const session = useApp((s) => s.session);
   const t = useT();
+  const { pathname } = useLocation();
+  // on the story page the bar lies on the coloured scenes
+  const over = pathname === "/about" || (pathname === "/" && !session);
   const link = (to: string, icon: ReactElement, label: string) => (
     <NavLink to={to} className={({ isActive }) => "nav-link" + (isActive ? " active" : "")} title={label}>
       {icon}
@@ -102,25 +105,22 @@ export default function Nav() {
     </NavLink>
   );
   return (
-    <header className="nav">
+    <header className={"nav" + (over ? " over" : "")}>
       <div className="nav-inner">
         <Link to={session ? "/table" : "/"} className="brand">
           <BrandMark />
-          Zhezguys <small>LQR Lab</small>
+          <span>Zhezguys <small className="hide-sm">LQR Lab</small></span>
         </Link>
-        <nav className="nav-links" aria-label="Main">
-          {session ? (
-            <>
-              {link("/table", <LayoutGrid size={17} />, t("nav.table"))}
-              {link("/code", <Code2 size={17} />, t("nav.code"))}
-              {link("/robot", <Bot size={17} />, t("nav.robot"))}
-              {link("/compare", <GitCompareArrows size={17} />, t("nav.compare"))}
-            </>
-          ) : (
-            link("/compare", <GitCompareArrows size={17} />, t("nav.compare"))
-          )}
-        </nav>
+        {session && (
+          <nav className="nav-links" aria-label={t("nav.main")}>
+            {link("/table", <LayoutGrid size={18} />, t("nav.table"))}
+            {link("/code", <Code2 size={18} />, t("nav.code"))}
+            {link("/robot", <Bot size={18} />, t("nav.robot"))}
+            {link("/compare", <GitCompareArrows size={18} />, t("nav.compare"))}
+          </nav>
+        )}
         <div className="nav-right">
+          {!session && <Link to="/compare" className="btn ghost sm hide-sm">{t("nav.compare")}</Link>}
           <LangMenu />
           <ThemeToggle />
           {session ? (

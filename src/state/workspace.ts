@@ -42,10 +42,21 @@ export function defaultWorkspace(robot: RobotProfile = defaultRobot()): Workspac
   };
 }
 
+// The old starter robot was drawn from blocks that did not touch each other. A team that
+// never changed it gets the new buildable starter robot (same wheels, track and weight).
+const OLD_DEFAULT = "frameL16,-40|b116,-76|b216,76|b372,0|hub1-4,0|mA84,-44|mE84,44|col1104,0|arm1132,0";
+function upgradeRobot(r: RobotProfile): RobotProfile {
+  const b = r.build;
+  if (!b || b.massOverride || b.parts.map((p) => `${p.id}${p.x},${p.y}`).join("|") !== OLD_DEFAULT) return r;
+  if (b.parts[8].mass !== 70 || b.wheelDiameterMm !== 88 || b.axleTrackMm !== 112 || b.driveMotor !== "medium") return r;
+  return applyBuild(r, { ...defaultBuild(), measuredMassG: b.measuredMassG, bulk: b.bulk });
+}
+
 /** Fill in anything missing from older saves; upgrade untouched old starter code. */
 export function upgradeWorkspace(ws: Partial<Workspace> | null | undefined): Workspace {
   if (!ws || ws.version !== 1) return defaultWorkspace();
-  const d = defaultWorkspace(ws.robot ? { ...DEFAULT_PROFILE, ...ws.robot } : undefined);
+  const robot = ws.robot ? upgradeRobot({ ...DEFAULT_PROFILE, ...ws.robot }) : undefined;
+  const d = defaultWorkspace(robot);
   const files = { ...d.files, ...(ws.files ?? {}) };
   // Files the team never changed are replaced by the new library.
   const untouched = FILE_ORDER.every((id) => !ws.files?.[id] || ws.files[id] === LEGACY_FILES[id]);
@@ -56,10 +67,11 @@ export function upgradeWorkspace(ws: Partial<Workspace> | null | undefined): Wor
       merged.code = i === 0 ? DEFAULT_PROGRAM : emptyProgram(i + 1);
     return merged;
   });
+  if (robot && robot.build !== ws.robot!.build) files.config = applyModel(files.config, robot);
   return {
     ...d,
     ...ws,
-    robot: { ...DEFAULT_PROFILE, ...(ws.robot ?? {}) },
+    robot: robot ?? { ...DEFAULT_PROFILE },
     files,
     programs,
     plan: { ...d.plan, ...(ws.plan ?? {}) },

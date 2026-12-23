@@ -2,7 +2,7 @@
 // Passwords are stored as salted PBKDF2 hashes, and a team's workspace is
 // only loaded for a signed-in member of that team.
 
-import { AuthError, Member, RegisterInput, RegisterResult, Session, StorageAdapter, Team, User, Workspace } from "./types";
+import { AuthError, Loaded, Member, RegisterInput, RegisterResult, Session, StorageAdapter, Team, User, Workspace } from "./types";
 
 interface StoredUser extends User {
   salt: string;
@@ -153,14 +153,21 @@ export class LocalAdapter implements StorageAdapter {
     return s;
   }
 
-  async loadWorkspace(teamId: string) {
+  async loadWorkspace(teamId: string): Promise<Loaded | null> {
     await this.requireMember(teamId);
-    return read<Workspace | null>(K.ws(teamId), null);
+    const ws = read<Workspace | null>(K.ws(teamId), null);
+    return ws ? { ws, rev: String(ws.updatedAt) } : null;
   }
 
-  async saveWorkspace(teamId: string, ws: Workspace) {
+  async revision(teamId: string) {
+    return (await this.loadWorkspace(teamId))?.rev ?? null;
+  }
+
+  async saveWorkspace(teamId: string, ws: Workspace, rev: string | null) {
     const s = await this.requireMember(teamId);
+    if ((await this.revision(teamId)) !== rev) throw new AuthError("conflict");
     write(K.ws(teamId), { ...ws, updatedBy: s.user.id });
+    return String(ws.updatedAt);
   }
 
   async members(teamId: string): Promise<Member[]> {

@@ -96,6 +96,11 @@ export interface RegisterResult {
   needsConfirm?: boolean;
 }
 
+export interface Loaded {
+  ws: Workspace;
+  rev: string;
+}
+
 export interface StorageAdapter {
   kind: "local" | "cloud";
   getSession(): Promise<Session | null>;
@@ -104,8 +109,17 @@ export interface StorageAdapter {
   logout(): Promise<void>;
   /** Supabase: finish creating/joining a team after e-mail confirmation */
   finishTeam?(mode: "create" | "join", value: string): Promise<Session>;
-  loadWorkspace(teamId: string): Promise<Workspace | null>;
-  saveWorkspace(teamId: string, ws: Workspace): Promise<void>;
+  /** e-mail with a link that lets the person choose a new password (cloud only) */
+  requestReset?(email: string): Promise<void>;
+  setPassword?(password: string): Promise<void>;
+  loadWorkspace(teamId: string): Promise<Loaded | null>;
+  /** Version of the saved workspace, to notice a teammate's edits cheaply. */
+  revision(teamId: string): Promise<string | null>;
+  /**
+   * Saves only if the stored version is still `rev` (null = nothing stored yet) and returns
+   * the new version. Throws AuthError("conflict") when a teammate saved in between.
+   */
+  saveWorkspace(teamId: string, ws: Workspace, rev: string | null): Promise<string>;
   members(teamId: string): Promise<Member[]>;
   lookupTeam(joinCode: string): Promise<string | null>;
 }

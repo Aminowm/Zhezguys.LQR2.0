@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Wand2, Loader2, Check, Cog, Copy, FlaskConical, ArrowRight, ChevronDown, Bot } from "lucide-react";
+import { Wand2, Loader2, Check, Cog, FlaskConical, ArrowRight, ChevronDown } from "lucide-react";
 import { useApp } from "../state/app";
 import { useT } from "../i18n";
 import { breakawayTurnPower, derive, PortName, RobotProfile } from "../sim/robot";
 import RobotBuilder from "../components/RobotBuilder";
 import { applyBuild, buildFromProfile, RobotBuild } from "../robot/build";
+import CopyButton from "../components/ui/CopyButton";
 import LineChart from "../components/LineChart";
 import { tuneRobot, calibrateRobot } from "../tuning/client";
 import type { FullTune } from "../tuning/tuner";
@@ -85,7 +86,6 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
   const [calErr, setCalErr] = useState("");
   const [calFit, setCalFit] = useState<CalibrationFit | null>(null);
   const [calBusy, setCalBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [advOpen, setAdvOpen] = useState(false);
 
   const p = ws?.robot;
@@ -159,11 +159,11 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
 
   return (
     <div className="page">
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+      <div>
         <div className="row spread wrap" style={{ marginBottom: 18 }}>
           <div>
-            {setup && <div className="eyebrow">{t("robot.setupTitle")}</div>}
-            <h1 style={{ fontSize: "clamp(1.7rem,3vw,2.4rem)" }}>{t("robot.title")}</h1>
+            
+            <h1>{t("robot.title")}</h1>
             <p className="muted" style={{ margin: 0 }}>{t("robot.sub")}</p>
           </div>
           {setup && (
@@ -172,10 +172,9 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
             </button>
           )}
         </div>
-      </motion.div>
+      </div>
 
-      <section className="card" style={{ marginBottom: 18 }}>
-        <div className="card-title"><span className="feature-icon" style={{ width: 34, height: 34, margin: 0 }}><Bot size={18} /></span><h3 style={{ margin: 0 }}>{t("robot.builderTitle")}</h3></div>
+      <section style={{ marginBottom: 28 }}>
         <RobotBuilder value={build} onChange={setBuild} />
       </section>
 
@@ -198,7 +197,7 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
 
         <section className="card">
           <button className="row spread" style={{ width: "100%", background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit" }} aria-expanded={advOpen} onClick={() => setAdvOpen((x) => !x)}>
-            <span className="row"><span className="feature-icon" style={{ width: 34, height: 34, margin: 0 }}><Cog size={18} /></span><h3 style={{ margin: 0, textAlign: "left" }}>{t("robot.advanced")}</h3></span>
+            <span className="row"><span className="feature-icon"><Cog size={18} /></span><h3 style={{ margin: 0, textAlign: "left" }}>{t("robot.advanced")}</h3></span>
             <ChevronDown size={18} style={{ transform: advOpen ? "rotate(180deg)" : undefined, transition: "transform .2s", flex: "none" }} />
           </button>
           <AnimatePresence initial={false}>
@@ -328,7 +327,7 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
       {/* calibration */}
       <section className="card" style={{ marginTop: 24 }}>
         <button className="row spread" style={{ width: "100%", background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit" }} aria-expanded={calOpen} onClick={() => setCalOpen((x) => !x)}>
-          <span className="row"><span className="feature-icon" style={{ width: 34, height: 34, margin: 0 }}><FlaskConical size={18} /></span><h3 style={{ margin: 0 }}>{t("robot.calTitle")}</h3></span>
+          <span className="row"><span className="feature-icon"><FlaskConical size={18} /></span><h3 style={{ margin: 0 }}>{t("robot.calTitle")}</h3></span>
           <ChevronDown size={18} style={{ transform: calOpen ? "rotate(180deg)" : undefined, transition: "transform .2s" }} />
         </button>
         <AnimatePresence initial={false}>
@@ -339,17 +338,7 @@ export default function RobotPage({ setup }: { setup?: boolean }) {
                 <div className="stack">
                   <div className="small"><strong>1.</strong> {t("robot.calStep1")}</div>
                   <pre className="formula" style={{ maxHeight: 260, overflow: "auto", margin: 0, fontSize: 12 }}>{calibrationProgram()}</pre>
-                  <button
-                    className="btn sm"
-                    style={{ alignSelf: "flex-start" }}
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(ws.files.config + "\n" + calibrationProgram());
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 1500);
-                    }}
-                  >
-                    {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? t("common.copied") : t("common.copy")} (config + test)
-                  </button>
+                  <CopyButton text={() => ws.files.config + "\n" + calibrationProgram()} suffix=" (config + test)" />
                 </div>
                 <div className="stack">
                   <div className="small"><strong>2.</strong> {t("robot.calStep2")}</div>

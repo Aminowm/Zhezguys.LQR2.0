@@ -42,3 +42,5 @@ export const PART_GEO: Record<string, PartGeo> = {
   pin3: {"size":[24.0,8.0,8.0],"holes":[]},
   plug: {"size":[16.0,8.0,12.0],"holes":[]},
 };
+/** Small parts that only have a picture in the catalogue. */
+export const SMALL_PARTS = new Set(["pinGray", "pinAxle", "pinAxleTan", "pin3stop", "pinAxle3", "axle2", "axle3", "axle4", "axle5", "axle6", "axle7", "axle8", "axle9", "axle10", "axle12", "axle4stop", "bush", "bushHalf", "conPerp", "conPerp3", "conAxleHole", "angle1", "angle2", "axleCon", "conDouble", "con4pins", "con3x3", "conPerpDouble", "gear8", "gear12b", "gear12bevel", "gear16", "gear20b", "gear24", "gear36b", "gear40", "worm", "knob"]);

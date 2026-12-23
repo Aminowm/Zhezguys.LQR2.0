@@ -14,6 +14,9 @@ import { MISSIONS, TABLE_H, TABLE_W } from "../field/bioglow";
 import { routeToCode } from "../field/route";
 import FieldView, { FieldHandle, RunView } from "../components/field/FieldView";
 import CodeEditor from "../components/CodeEditor";
+import NumInput from "../components/ui/NumInput";
+import { letterOf } from "../lib/browser";
+import { rebaseList } from "../storage/merge";
 import { buildProgram } from "../code/defaults";
 import { runJobs, usePyStatus, warmPython } from "../sim/client";
 import type { RunOutput } from "../sim/runner";
@@ -41,7 +44,7 @@ type Tab = "plan" | "code" | "run";
 export default function TablePage() {
   const t = useT();
   const nav = useNavigate();
-  const { ws, update, save, notify } = useApp();
+  const { ws, update, save, notify, merged } = useApp();
   const py = usePyStatus();
   const fieldRef = useRef<FieldHandle>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -59,6 +62,7 @@ export default function TablePage() {
   const future = useRef<PlanItem[][]>([]);
   const dragSnap = useRef<PlanItem[] | null>(null);
   const [, force] = useState(0);
+  const committed = useRef(false);
 
   // runs & playback
   const [runs, setRuns] = useState<Record<string, RunOutput & { located?: { file: string; line: number } | null }>>({});
@@ -96,6 +100,13 @@ export default function TablePage() {
     },
     [update],
   );
+  // a teammate's drawings arrived: carry them into the undo history, or undo would erase them
+  useEffect(() => {
+    if (!merged) return;
+    const [before, after] = [merged.before.plan.items, merged.after.plan.items];
+    past.current = past.current.map((items) => rebaseList(before, items, after));
+    future.current = future.current.map((items) => rebaseList(before, items, after));
+  }, [merged]);
   const undo = useCallback(() => {
     const prev = past.current.pop();
     if (!prev) return;
@@ -125,19 +136,20 @@ export default function TablePage() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.closest?.(".cm-editor")) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      const key = letterOf(e);
+      if ((e.ctrlKey || e.metaKey) && key === "z") {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+      if ((e.ctrlKey || e.metaKey) && key === "y") {
         e.preventDefault();
         redo();
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const tl = TOOLS.find((x) => x.key.toLowerCase() === e.key.toLowerCase());
+      const tl = TOOLS.find((x) => x.key.toLowerCase() === key);
       if (tl) setTool(tl.id);
       if (e.key === "+" || e.key === "=") fieldRef.current?.zoom(1.25);
       if (e.key === "-") fieldRef.current?.zoom(0.8);
@@ -243,7 +255,9 @@ export default function TablePage() {
   };
 
   const commitText = () => {
-    if (!textEdit) return;
+    // Enter also takes the focus away, which would commit the same text twice
+    if (!textEdit || committed.current) return;
+    committed.current = true;
     const value = textEdit.value.trim();
     if (textEdit.id) {
       if (value) setItems((items) => items.map((i) => (i.id === textEdit.id ? { ...i, text: value } : i)));
@@ -276,12 +290,12 @@ export default function TablePage() {
             className="btn sm"
             aria-pressed={!!ws.plan.showMissionNumbers}
             onClick={() => update((w) => ({ ...w, plan: { ...w.plan, showMissionNumbers: !w.plan.showMissionNumbers } }))}
-            style={ws.plan.showMissionNumbers ? { background: "var(--primary-soft)", borderColor: "var(--primary)", color: "var(--primary)" } : undefined}
+            style={ws.plan.showMissionNumbers ? { background: "var(--ink)", color: "var(--bg)" } : undefined}
           >
             <Hash size={15} /> {t("table.numbers")}
           </button>
         )}
-        <div className="row" style={{ gap: 6, flexWrap: "wrap", flex: 1 }} role="group" aria-label={t("code.programs")}>
+        <div className="ws-programs" role="group" aria-label={t("code.programs")}>
           {programs.map((p, i) => (
             <button key={p.id} className="prog-chip" aria-pressed={p.id === active?.id} onClick={() => setActiveId(p.id)} title={`prg ${i + 1} · ${p.name}`}>
               <span className="dot" style={{ background: p.color, opacity: p.visible ? 1 : 0.35 }} />
@@ -309,17 +323,17 @@ export default function TablePage() {
             {tl.icon}
           </button>
         ))}
-        <div className="divider" style={{ margin: "4px 0" }} />
+        <div className="divider" />
         <button className="icon-btn" onClick={undo} disabled={!past.current.length} title={`${t("table.undo")} (Ctrl+Z)`} aria-label={t("table.undo")}><Undo2 size={18} /></button>
         <button className="icon-btn" onClick={redo} disabled={!future.current.length} title={`${t("table.redo")} (Ctrl+Shift+Z)`} aria-label={t("table.redo")}><Redo2 size={18} /></button>
         <button className={"icon-btn" + (ws.plan.showGrid ? " active" : "")} aria-pressed={ws.plan.showGrid} onClick={() => update((w) => ({ ...w, plan: { ...w.plan, showGrid: !w.plan.showGrid } }))} title={t("table.grid")} aria-label={t("table.grid")}><Grid3x3 size={18} /></button>
-        <div className="divider" style={{ margin: "4px 0" }} />
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 20px)", gap: 4, justifyContent: "center" }}>
+        <div className="divider" />
+        <div className="colors" style={{ display: "grid", gridTemplateColumns: "repeat(2, 20px)", gap: 7, justifyContent: "center", padding: "3px 0" }}>
           {DRAW_COLORS.map((c) => (
-            <button key={c} className="swatch" style={{ background: c, width: 20, height: 20, borderRadius: 6 }} aria-pressed={color === c} aria-label={`Color ${c}`} onClick={() => setColor(c)} />
+            <button key={c} className="swatch" style={{ background: c, width: 20, height: 20 }} aria-pressed={color === c} aria-label={`Color ${c}`} onClick={() => setColor(c)} />
           ))}
         </div>
-        <div className="divider" style={{ margin: "4px 0" }} />
+        <div className="divider" />
         {[1, 2, 4].map((w) => (
           <button key={w} className={"icon-btn sm" + (width === w ? " active" : "")} aria-pressed={width === w} onClick={() => setWidth(w)} aria-label={`Width ${w}`} style={{ alignSelf: "center" }}>
             <span style={{ width: 18, height: 2 + w * 1.5, borderRadius: 4, background: "currentColor" }} />
@@ -371,12 +385,13 @@ export default function TablePage() {
           onCursor={setCursor}
           onTextRequest={(at, existing) => {
             const r = canvasRef.current!.getBoundingClientRect();
+            committed.current = false;
             setTextEdit({ x: at.x, y: at.y, left: at.clientX - r.left, top: at.clientY - r.top, id: existing?.id, value: existing?.text ?? "" });
           }}
           profile={ws.robot}
           runs={runViews}
         />
-        <div className="canvas-hud" style={{ left: 10, top: 10 }} aria-live="off">
+        <div className="canvas-hud pos" style={{ left: 10, top: 10 }} aria-live="off">
           <span className="num tiny" style={{ minWidth: 150 }}>
             {cursor ? t("table.cursor", { x: Math.round(cursor.x), y: Math.round(cursor.y) }) : `${TABLE_W} × ${TABLE_H} mm`}
           </span>
@@ -387,8 +402,9 @@ export default function TablePage() {
           <button className="icon-btn sm" onClick={() => fieldRef.current?.zoom(1.25)} aria-label={t("table.zoomIn")} title={t("table.zoomIn")}><ZoomIn size={16} /></button>
         </div>
         {tool === "path" && (
-          <div className="canvas-hud tiny" style={{ left: "50%", top: 10, transform: "translateX(-50%)" }}>
-            <Route size={14} /> {t("table.pathHint")}
+          <div className="canvas-hud tiny" style={{ left: "50%", top: 10, transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100% - 20px)" }}>
+            <Route size={14} style={{ marginLeft: 6 }} /> <span>{t("table.pathHint")}</span>
+            <button type="button" className="btn sm" onClick={() => fieldRef.current?.finishPath()}>{t("common.done")}</button>
           </div>
         )}
         {textEdit && (
@@ -401,10 +417,10 @@ export default function TablePage() {
             onChange={(e) => setTextEdit({ ...textEdit, value: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Enter") commitText();
-              if (e.key === "Escape") setTextEdit(null);
+              if (e.key === "Escape") { committed.current = true; setTextEdit(null); }
             }}
             onBlur={commitText}
-            style={{ position: "absolute", left: textEdit.left, top: textEdit.top - 20, width: 240, zIndex: 5, boxShadow: "var(--shadow-2)" }}
+            style={{ position: "absolute", left: `min(${textEdit.left}px, calc(100% - 250px))`, top: Math.max(4, textEdit.top - 20), width: 240, zIndex: 5, boxShadow: "var(--shadow-2)" }}
           />
         )}
       </div>
@@ -442,7 +458,7 @@ export default function TablePage() {
               <CodeEditor value={active.code} onChange={(v) => updateProgram(active.id, { code: v })} height="min(48vh, 460px)" errorLine={activeRun?.located?.file === "program" ? activeRun.located.line : null} label={active.name} />
               <div className="row wrap">
                 <button className="btn primary" onClick={() => runPrograms([active])} disabled={running}>
-                  {running ? <Loader2 size={16} className="spin" /> : <Play size={16} />} {t("table.runProgram", { name: active.name })}
+                  {running ? <Loader2 size={16} className="spin" /> : <Play size={16} />} {t("common.run")}
                 </button>
                 <button className="btn" onClick={routeToProgram} title={t("table.pathHint")}><Wand2 size={16} /> {t("table.pathToCode")}</button>
               </div>
@@ -515,17 +531,14 @@ function PlanTab(props: {
         <div className="grid-3" style={{ gap: 8 }}>
           {(["x", "y", "headingDeg"] as const).map((k) => (
             <div key={k} className="unit-input">
-              <input
+              <NumInput
                 className="input num"
-                type="number"
-                aria-label={k === "headingDeg" ? "heading" : k}
+                aria-label={k === "headingDeg" ? t("table.heading") : k}
+                digits={0}
+                min={k === "headingDeg" ? -720 : 0}
+                max={k === "x" ? TABLE_W : k === "y" ? TABLE_H : 720}
                 value={Math.round(p.start[k])}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  if (!Number.isFinite(v)) return;
-                  const lim = k === "x" ? TABLE_W : k === "y" ? TABLE_H : 720;
-                  props.onChange({ start: { ...p.start, [k]: k === "headingDeg" ? v : Math.max(0, Math.min(lim, v)) } });
-                }}
+                onCommit={(v) => v !== undefined && props.onChange({ start: { ...p.start, [k]: v } })}
               />
               <span>{k === "headingDeg" ? "°" : k}</span>
             </div>
@@ -539,7 +552,7 @@ function PlanTab(props: {
           {MISSIONS.map((m) => {
             const on = p.missions.includes(m.id);
             return (
-              <button key={m.id} className="btn sm" aria-pressed={on} onClick={() => toggleMission(m.id)} style={on ? { background: "var(--glow-soft)", borderColor: "var(--glow)", fontWeight: 650 } : undefined}>
+              <button key={m.id} className="btn sm" aria-pressed={on} onClick={() => toggleMission(m.id)} style={on ? { background: "var(--primary)", color: "var(--on-primary)" } : undefined}>
                 {m.id}
               </button>
             );
@@ -591,9 +604,9 @@ function RunTab(props: {
     <div className="stack" style={{ gap: 14 }}>
       <div className="row wrap">
         <button className="btn primary" onClick={props.onRun} disabled={props.running}>
-          {props.running ? <Loader2 size={16} className="spin" /> : <Play size={16} />} {t("table.runProgram", { name: props.program.name })}
+          {props.running ? <Loader2 size={16} className="spin" /> : <Play size={16} />} {t("common.run")}
         </button>
-        <button className="btn" onClick={props.onRunAll} disabled={props.running}><Play size={16} /> P1…Pn</button>
+        <button className="btn" onClick={props.onRunAll} disabled={props.running}><Play size={16} /> {t("table.runAll")}</button>
       </div>
       {(props.pyStatus === "loading" || (props.running && props.pyStatus !== "ready")) && (
         <div className="banner small"><Loader2 size={16} className="spin" /> {t("common.pyLoading")}</div>

@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { motion } from "motion/react";
-import { FileCode2, Download, Copy, RotateCcw, Play, Plus, Check, Cpu, Lock } from "lucide-react";
+import { FileCode2, Download, RotateCcw, Play, Plus, Cpu, Lock } from "lucide-react";
 import { useApp } from "../state/app";
 import { useT } from "../i18n";
 import CodeEditor from "../components/CodeEditor";
+import CopyButton from "../components/ui/CopyButton";
+import { downloadText } from "../lib/browser";
 import { buildHubProgram, CodeFileId, DEFAULT_FILES, FILE_NAMES, FILE_ORDER, MAX_PROGRAMS } from "../code/defaults";
 import { canAddProgram, newProgram } from "../state/workspace";
 
@@ -13,7 +14,6 @@ export default function CodePage() {
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const { ws, update } = useApp();
-  const [copied, setCopied] = useState(false);
   const fileParam = params.get("f") as CodeFileId | null;
   const progParam = params.get("p");
   const line = Number(params.get("line")) || null;
@@ -43,38 +43,27 @@ export default function CodePage() {
   const fileTitle = sel.kind === "main" ? "main.py" : sel.kind === "file" ? FILE_NAMES[sel.id] : `prg ${prgNo} · ${program.name}`;
   const canAdd = canAddProgram(ws);
 
-  const item = (active: boolean, onClick: () => void, label: string, dot?: string) => (
-    <button
-      key={label}
-      onClick={onClick}
-      className="btn ghost sm"
-      aria-current={active ? "page" : undefined}
-      style={{ justifyContent: "flex-start", width: "100%", background: active ? "var(--primary-soft)" : undefined, color: active ? "var(--primary)" : undefined }}
-    >
-      {dot ? <span className="dot" style={{ background: dot }} /> : <FileCode2 size={15} />} {label}
+  const item = (key: string, active: boolean, onClick: () => void, label: string, dot?: string) => (
+    <button key={key} type="button" onClick={onClick} className="file" aria-current={active ? "page" : undefined} title={label}>
+      {dot ? <span className="dot" style={{ background: dot }} /> : <FileCode2 size={16} />} <span>{label}</span>
     </button>
   );
 
   return (
     <div className="page wide">
       <div style={{ display: "grid", gridTemplateColumns: "230px minmax(0,1fr)", gap: 16 }} className="code-grid">
-        <aside className="card flat" style={{ padding: 10, alignSelf: "start" }}>
-          <div className="label" style={{ padding: "6px 8px" }}>{t("code.hub")}</div>
-          <button
-            onClick={() => setParams({ f: "main" })}
-            className="btn ghost sm"
-            aria-current={sel.kind === "main" ? "page" : undefined}
-            style={{ justifyContent: "flex-start", width: "100%", background: sel.kind === "main" ? "var(--primary-soft)" : undefined, color: sel.kind === "main" ? "var(--primary)" : undefined }}
-          >
-            <Cpu size={15} /> main.py <span className="tiny muted" style={{ marginLeft: "auto" }}>{t("code.menu")}</span>
+        <aside className="file-list">
+          <div className="label">{t("code.hub")}</div>
+          <button type="button" onClick={() => setParams({ f: "main" })} className="file" aria-current={sel.kind === "main" ? "page" : undefined}>
+            <Cpu size={16} /> <span>main.py</span>
           </button>
           <div className="divider" style={{ margin: "10px 0" }} />
-          <div className="label" style={{ padding: "6px 8px" }}>{t("code.files")}</div>
+          <div className="label">{t("code.files")}</div>
           <div className="stack" style={{ gap: 2 }}>
-            {FILE_ORDER.map((f) => item(sel.kind === "file" && sel.id === f, () => setParams({ f }), FILE_NAMES[f]))}
+            {FILE_ORDER.map((f) => item(f, sel.kind === "file" && sel.id === f, () => setParams({ f }), FILE_NAMES[f]))}
           </div>
           <div className="divider" style={{ margin: "10px 0" }} />
-          <div className="row spread" style={{ padding: "0 8px" }}>
+          <div className="row spread" >
             <span className="label">{t("code.programs")} <span className="muted">{ws.programs.length}/{MAX_PROGRAMS}</span></span>
             <button
               className="icon-btn sm"
@@ -92,13 +81,13 @@ export default function CodePage() {
             </button>
           </div>
           <div className="stack" style={{ gap: 2 }}>
-            {ws.programs.map((p, i) => item(sel.kind === "program" && sel.id === p.id, () => setParams({ p: p.id }), `${i + 1} · ${p.name}`, p.color))}
+            {ws.programs.map((p, i) => item(p.id, sel.kind === "program" && sel.id === p.id, () => setParams({ p: p.id }), `${i + 1} · ${p.name}`, p.color))}
           </div>
         </aside>
-        <motion.section key={sel.kind + sel.id} className="stack" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+        <section className="stack">
           <div className="row spread wrap">
             <div>
-              <h2 style={{ margin: 0 }}>{fileTitle}</h2>
+              <h1 style={{ margin: 0, fontSize: "1.5rem" }}>{fileTitle}</h1>
               <div className="tiny muted">{sel.kind === "main" ? t("code.mainHint") : sel.kind === "program" ? t("code.prgHint", { n: prgNo }) : t("code.order")}</div>
             </div>
             <div className="row wrap">
@@ -112,26 +101,11 @@ export default function CodePage() {
                   <RotateCcw size={15} /> {t("code.resetFile")}
                 </button>
               )}
-              <button
-                className="btn sm"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(hub);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1500);
-                }}
-                title={t("code.exportHint")}
-              >
-                {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? t("common.copied") : t("common.copy")}
-              </button>
+              <CopyButton text={hub} title={t("code.exportHint")} />
               <button
                 className="btn sm"
                 title={t("code.exportHint")}
-                onClick={() => {
-                  const a = document.createElement("a");
-                  a.href = URL.createObjectURL(new Blob([hub], { type: "text/x-python" }));
-                  a.download = "main.py";
-                  a.click();
-                }}
+                onClick={() => downloadText("main.py", hub, "text/x-python")}
               >
                 <Download size={15} /> {t("code.export")}
               </button>
@@ -143,9 +117,9 @@ export default function CodePage() {
           {sel.kind === "main" && (
             <div className="note row" style={{ gap: 8 }}><Lock size={15} /> {t("code.mainReadonly")}</div>
           )}
-          <CodeEditor value={value} onChange={onChange} readOnly={sel.kind === "main"} height="calc(100vh - 210px)" errorLine={sel.kind === "main" ? null : line} label={fileTitle} />
+          <CodeEditor key={sel.kind + sel.id} value={value} onChange={onChange} readOnly={sel.kind === "main"} height="max(320px, calc(100dvh - 260px))" errorLine={sel.kind === "main" ? null : line} label={fileTitle} />
           <p className="tiny muted" style={{ margin: 0 }}>{t("code.exportHint")}</p>
-        </motion.section>
+        </section>
       </div>
     </div>
   );

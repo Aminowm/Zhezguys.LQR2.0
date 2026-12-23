@@ -210,10 +210,10 @@ export default function ComparePage() {
   const testAngle = test === "turn";
   return (
     <div className="page">
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 style={{ fontSize: "clamp(1.7rem,3vw,2.4rem)" }}>{t("compare.title")}</h1>
-        <p className="muted">{t("compare.sub")}</p>
-      </motion.div>
+      <div>
+        <h1>{t("compare.title")}</h1>
+        <p className="lead">{t("compare.sub")}</p>
+      </div>
 
       <div className="card" style={{ marginBottom: 18 }}>
         <div className="row wrap" style={{ gap: 18, alignItems: "flex-end" }}>

@@ -1,33 +1,33 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion } from "motion/react";
-import { Cloud, HardDrive, Loader2, UserPlus, LogIn, Users, Plus, ArrowLeft, ArrowRight } from "lucide-react";
+import { HardDrive, Loader2, UserPlus, LogIn, Users, Plus, ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, Mail, LogOut } from "lucide-react";
 import RobotBuilder from "../components/RobotBuilder";
 import { applyBuild, defaultBuild, RobotBuild } from "../robot/build";
 import { DEFAULT_PROFILE } from "../sim/robot";
 import { useApp, isCloud } from "../state/app";
 import { useT, DictKey } from "../i18n";
 import { AuthError, storage } from "../storage";
-import { BrandMark } from "../components/Brand";
+import { authLink } from "../storage/authLink";
 
 const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());
 
 function ModeNote() {
   const t = useT();
+  if (isCloud) return null;
   return (
     <div className="banner small" style={{ marginTop: 16 }}>
-      {isCloud ? <Cloud size={18} /> : <HardDrive size={18} />}
-      <span>{isCloud ? t("auth.cloudMode") : t("auth.localMode")}</span>
+      <HardDrive size={18} /> <span>{t("auth.localMode")}</span>
     </div>
   );
 }
 
-function errText(t: ReturnType<typeof useT>, e: unknown) {
+export function errText(t: ReturnType<typeof useT>, e: unknown) {
   if (e instanceof AuthError) {
     const key = `auth.err.${e.code}` as DictKey;
-    return t(key, { msg: e.message });
+    const text = t(key);
+    if (text !== key) return text;
   }
-  return t("auth.err.network", { msg: String((e as Error)?.message ?? e) });
+  return t("auth.err.network");
 }
 
 function Field(props: {
@@ -44,15 +44,19 @@ function Field(props: {
   maxLength?: number;
   upper?: boolean;
 }) {
+  const t = useT();
   const errId = props.id + "-err";
   const hintId = props.id + "-hint";
+  const secret = props.type === "password";
+  const [shown, setShown] = useState(false);
   return (
     <div className="field">
       <label htmlFor={props.id}>{props.label}</label>
+      <div className={secret ? "input-action" : undefined}>
       <input
         id={props.id}
         className="input"
-        type={props.type ?? "text"}
+        type={secret && shown ? "text" : props.type ?? "text"}
         value={props.value}
         autoComplete={props.autoComplete}
         autoFocus={props.autoFocus}
@@ -62,7 +66,14 @@ function Field(props: {
         aria-describedby={props.error ? errId : props.hint ? hintId : undefined}
         onChange={(e) => props.onChange(props.upper ? e.target.value.toUpperCase() : e.target.value)}
         style={props.upper ? { letterSpacing: "0.2em", fontFamily: "var(--mono)" } : undefined}
+        spellCheck={false}
       />
+      {secret && (
+        <button type="button" className="icon-btn" aria-label={t(shown ? "auth.hidePassword" : "auth.showPassword")} title={t(shown ? "auth.hidePassword" : "auth.showPassword")} onClick={() => setShown(!shown)}>
+          {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      )}
+      </div>
       {props.error ? (
         <span id={errId} className="err">{props.error}</span>
       ) : props.hint ? (
@@ -93,7 +104,7 @@ export function RegisterPage() {
       return;
     }
     let live = true;
-    storage.lookupTeam(f.joinCode).then((n) => live && setTeamPreview(n));
+    storage.lookupTeam(f.joinCode).then((n) => live && setTeamPreview(n), () => live && setTeamPreview(undefined));
     return () => {
       live = false;
     };
@@ -158,7 +169,8 @@ export function RegisterPage() {
       <div className="auth-wrap">
         <div className="card auth-card">
           <h2>{t("auth.registerTitle")}</h2>
-          <p>{t("auth.checkEmail", { email: f.email })}</p>
+          <p>{t("auth.checkEmail", { email: f.email.trim() })}</p>
+          <p className="muted small">{t("auth.checkSpam")}</p>
           <Link className="btn primary" to="/login">{t("nav.login")}</Link>
         </div>
       </div>
@@ -167,11 +179,11 @@ export function RegisterPage() {
   if (step === 2)
     return (
       <div className="page">
-        <motion.div className="stack" style={{ gap: 16 }} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+        <div className="stack" style={{ gap: 16 }}>
           {stepper}
           <div className="row spread wrap">
             <div>
-              <h1 style={{ fontSize: "clamp(1.6rem,3vw,2.2rem)", marginBottom: 4 }}>{t("auth.robotTitle")}</h1>
+              <h1 style={{ marginBottom: 6 }}>{t("auth.robotTitle")}</h1>
               <p className="muted" style={{ margin: 0, maxWidth: "70ch" }}>{t("auth.robotSub")}</p>
             </div>
             <div className="row">
@@ -190,19 +202,14 @@ export function RegisterPage() {
               {busy ? <Loader2 size={18} className="spin" /> : <UserPlus size={18} />} {t("auth.createTeamBtn")}
             </button>
           </div>
-        </motion.div>
+        </div>
       </div>
     );
 
   return (
     <div className="auth-wrap">
-      <motion.form className="card auth-card" onSubmit={submit} noValidate initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-        <div className="row" style={{ marginBottom: 12 }}>
-          <BrandMark size={36} />
-          <div>
-            <h2 style={{ margin: 0 }}>{t("auth.registerTitle")}</h2>
-          </div>
-        </div>
+      <form className="card auth-card" onSubmit={submit} noValidate>
+        <h1 style={{ marginBottom: 16 }}>{t("auth.registerTitle")}</h1>
         <div className="stack" style={{ gap: 14 }}>
           {stepper}
           <div className="grid-2" style={{ gap: 12 }}>
@@ -236,7 +243,7 @@ export function RegisterPage() {
           </div>
         </div>
         <ModeNote />
-      </motion.form>
+      </form>
     </div>
   );
 }
@@ -249,6 +256,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const linkExpired = authLink.expired;
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
     setErr("");
@@ -268,14 +276,10 @@ export function LoginPage() {
   };
   return (
     <div className="auth-wrap">
-      <motion.form className="card auth-card" style={{ maxWidth: 440 }} onSubmit={submit} noValidate initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-        <div className="row" style={{ marginBottom: 12 }}>
-          <BrandMark size={36} />
-          <div>
-            <h2 style={{ margin: 0 }}>{t("auth.loginTitle")}</h2>
-            <div className="small muted">{t("auth.loginSub")}</div>
-          </div>
-        </div>
+      <form className="card auth-card narrow" onSubmit={submit} noValidate>
+        <h1 style={{ marginBottom: 4 }}>{t("auth.loginTitle")}</h1>
+        <p className="muted" style={{ marginBottom: 20 }}>{t("auth.loginSub")}</p>
+        {linkExpired && !err && <div className="banner warn" role="status" style={{ marginBottom: 16 }}>{t("auth.linkExpired")}</div>}
         <div className="stack" style={{ gap: 14 }}>
           <Field id="lem" label={t("auth.email")} value={email} onChange={setEmail} type="email" inputMode="email" autoComplete="email" autoFocus />
           <Field id="lpw" label={t("auth.password")} value={password} onChange={setPassword} type="password" autoComplete="current-password" />
@@ -283,12 +287,152 @@ export function LoginPage() {
           <button className="btn primary lg" type="submit" disabled={busy}>
             {busy ? <Loader2 size={18} className="spin" /> : <LogIn size={18} />} {t("auth.submitLogin")}
           </button>
+          {storage.requestReset && <Link className="small" to="/forgot">{t("auth.forgot")}</Link>}
           <div className="small muted">
             {t("auth.noAccount")} <Link to="/register">{t("nav.register")}</Link>
           </div>
         </div>
         <ModeNote />
-      </motion.form>
+      </form>
+    </div>
+  );
+}
+
+/** Sends the "choose a new password" e-mail. */
+export function ForgotPage() {
+  const t = useT();
+  const [email, setEmail] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault();
+    setErr("");
+    if (!emailOk(email)) return setErr(t("auth.err.email"));
+    setBusy(true);
+    try {
+      await storage.requestReset?.(email);
+      setSent(true);
+    } catch (e) {
+      setErr(errText(t, e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="auth-wrap">
+      <form className="card auth-card narrow" onSubmit={submit} noValidate>
+        <h1>{t("auth.forgotTitle")}</h1>
+        {sent ? (
+          <div role="status">
+            <p>{t("auth.resetSent", { email: email.trim() })}</p>
+            <p className="muted small">{t("auth.checkSpam")}</p>
+          </div>
+        ) : (
+          <div className="stack">
+            <p className="muted" style={{ margin: 0 }}>{t("auth.forgotSub")}</p>
+            <Field id="fem" label={t("auth.email")} value={email} onChange={setEmail} error={err || undefined} type="email" inputMode="email" autoComplete="email" autoFocus />
+            <button className="btn primary lg" type="submit" disabled={busy}>
+              {busy ? <Loader2 size={18} className="spin" /> : <Mail size={18} />} {t("auth.sendLink")}
+            </button>
+          </div>
+        )}
+        <Link className="small" to="/login" style={{ display: "inline-block", marginTop: 18 }}>{t("auth.backToLogin")}</Link>
+      </form>
+    </div>
+  );
+}
+
+export function NewPasswordForm({ onDone }: { onDone(): void }) {
+  const t = useT();
+  const setPassword = useApp((s) => s.setPassword);
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (pw.length < 8) return setErr(t("auth.err.password"));
+    setBusy(true);
+    setErr("");
+    try {
+      await setPassword(pw);
+      setPw("");
+      onDone();
+    } catch (e) {
+      setErr(errText(t, e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="stack" onSubmit={submit} noValidate>
+      <Field id="npw" label={t("auth.newPassword")} value={pw} onChange={setPw} error={err || undefined} hint={t("auth.passwordHint")} type="password" autoComplete="new-password" />
+      <button className="btn primary" type="submit" disabled={busy} style={{ alignSelf: "flex-start" }}>
+        {busy ? <Loader2 size={18} className="spin" /> : <KeyRound size={18} />} {t("auth.savePassword")}
+      </button>
+    </form>
+  );
+}
+
+/** Opened from the "forgot password" e-mail. */
+export function ResetPage() {
+  const t = useT();
+  const nav = useNavigate();
+  const notify = useApp((s) => s.notify);
+  return (
+    <div className="auth-wrap">
+      <div className="card auth-card narrow">
+        <h1>{t("auth.newPasswordTitle")}</h1>
+        <NewPasswordForm onDone={() => { notify(t("auth.passwordSaved")); nav("/table"); }} />
+      </div>
+    </div>
+  );
+}
+
+/** The account exists but belongs to no team (for example a wrong join code at sign-up). */
+export function TeamGate() {
+  const t = useT();
+  const { finishTeam, logout } = useApp();
+  const nav = useNavigate();
+  const [mode, setMode] = useState<"create" | "join">("join");
+  const [value, setValue] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault();
+    setErr("");
+    if (!value.trim()) return setErr(t(mode === "create" ? "auth.err.team_required" : "auth.err.required"));
+    setBusy(true);
+    try {
+      await finishTeam(mode, value.trim());
+      nav("/table");
+    } catch (e) {
+      setErr(errText(t, e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="auth-wrap">
+      <form className="card auth-card narrow" onSubmit={submit} noValidate>
+        <h1>{t("auth.gateTitle")}</h1>
+        <p className="muted">{t("auth.gateSub")}</p>
+        <div className="stack">
+          <div className="seg" role="group" style={{ alignSelf: "flex-start" }}>
+            <button type="button" aria-pressed={mode === "join"} onClick={() => { setMode("join"); setErr(""); }}><Users size={15} /> {t("auth.joinTeam")}</button>
+            <button type="button" aria-pressed={mode === "create"} onClick={() => { setMode("create"); setErr(""); }}><Plus size={15} /> {t("auth.createTeam")}</button>
+          </div>
+          {mode === "join"
+            ? <Field key="j" id="gj" label={t("auth.joinCode")} value={value} onChange={setValue} error={err || undefined} hint={t("auth.joinCodeHint")} maxLength={6} upper />
+            : <Field key="c" id="gt" label={t("auth.teamName")} value={value} onChange={setValue} error={err || undefined} maxLength={80} />}
+          <div className="row spread wrap">
+            <button className="btn primary" type="submit" disabled={busy}>
+              {busy ? <Loader2 size={18} className="spin" /> : <ArrowRight size={18} />} {t("auth.submitRegister")}
+            </button>
+            <button className="btn ghost" type="button" onClick={() => logout()}><LogOut size={16} /> {t("nav.logout")}</button>
+          </div>
+        </div>
+      </form>
     </div>
   );
 }

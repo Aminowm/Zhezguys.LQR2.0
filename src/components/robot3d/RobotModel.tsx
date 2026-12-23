@@ -24,7 +24,7 @@ export function PartMesh({ geo, color = WHITE }: { geo: string; color?: string }
 
 // ───── hub lights: "Z" on the 5×5 matrix ─────
 const MATRIX = ["11111", "00010", "00100", "01000", "11111"];
-const lit = new Color("#fff3d6").multiplyScalar(2.2);
+const lit = new Color("#ffb45c").multiplyScalar(1.5);
 function HubLights() {
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -33,7 +33,7 @@ function HubLights() {
       const k = i * 5 + j;
       m.makeTranslation((j - 2) * 8.4, 15.75, (i - 2) * 8);
       ref.current!.setMatrixAt(k, m);
-      ref.current!.setColorAt(k, on === "1" ? lit : new Color("#d9d7d1"));
+      ref.current!.setColorAt(k, on === "1" ? lit : new Color("#b9b7b0").multiplyScalar(0.8));
     }));
     ref.current!.instanceMatrix.needsUpdate = true;
     ref.current!.instanceColor!.needsUpdate = true;
@@ -58,11 +58,13 @@ const X = new Vector3(1, 0, 0);
 function Pins({ pins, geo, color, explode }: { pins: Pin[]; geo: "pin2" | "pin3"; color: string; explode?: RefObject<Explode> }) {
   const mesh = use(loadPart(geo));
   const ref = useRef<InstancedMesh>(null);
-  const place = (k: number) => {
+  const place = () => {
     const o = new Object3D();
     pins.forEach((p, i) => {
-      const e = explode?.current.offset(p.joins[0]) ?? ZERO;
-      o.position.set(p.pos[0] + e[0] * k + p.dir[0] * 16 * k, p.pos[1] + e[1] * k + p.dir[1] * 16 * k, p.pos[2] + e[2] * k + p.dir[2] * 16 * k);
+      // a pin travels with the first part it joins, pulled a little out of its hole
+      const e = explode?.current.shift(p.joins[0]) ?? ZERO;
+      const out = Math.min(14, Math.hypot(...e) * 0.2);
+      o.position.set(p.pos[0] + e[0] + p.dir[0] * out, p.pos[1] + e[1] + p.dir[1] * out, p.pos[2] + e[2] + p.dir[2] * out);
       o.quaternion.setFromUnitVectors(X, new Vector3(...p.dir));
       o.updateMatrix();
       ref.current!.setMatrixAt(i, o.matrix);
@@ -70,13 +72,14 @@ function Pins({ pins, geo, color, explode }: { pins: Pin[]; geo: "pin2" | "pin3"
     ref.current!.instanceMatrix.needsUpdate = true;
   };
   useLayoutEffect(() => {
-    place(explode?.current.amount ?? 0);
+    place();
     ref.current!.computeBoundingSphere();
   });
   const last = useRef(-1);
   useFrame(() => {
-    const k = explode?.current.amount ?? 0;
-    if (explode && k !== last.current) place((last.current = k));
+    if (!explode || explode.current.stamp === last.current) return;
+    last.current = explode.current.stamp;
+    place();
   });
   return <instancedMesh key={pins.length} ref={ref} args={[mesh.geometry, mesh.codes.map((c) => material(c, color)), pins.length]} castShadow raycast={() => null} frustumCulled={!explode} />;
 }
@@ -139,8 +142,12 @@ function Cables({ parts }: { parts: Placed[] }) {
 
 // ───── the robot ─────
 const ZERO: V3 = [0, 0, 0];
-/** Pulls the robot apart: `amount` 0 = built, 1 = every part at its offset. */
-export interface Explode { amount: number; offset(id: string): V3 }
+/** Pulls the robot apart: how far each part is from its place right now. */
+export interface Explode {
+  /** changes whenever a shift changes; 0 = everything in place */
+  stamp: number;
+  shift(id: string): V3;
+}
 
 export interface PartEvents {
   onDown?(e: ThreeEvent<PointerEvent>, id: string): void;
@@ -182,13 +189,13 @@ export default function RobotModel({ build: b, only, selected, accent = "#C4622D
   const last = useRef(-1);
   useFrame(() => {
     const x = explode?.current;
-    if (!x || x.amount === last.current) return;
-    last.current = x.amount;
+    if (!x || x.stamp === last.current) return;
+    last.current = x.stamp;
     for (const p of parts) {
-      const e = x.offset(p.id);
-      groups.current.get(p.id)?.position.set(p.pos[0] + e[0] * x.amount, p.pos[1] + e[1] * x.amount, p.pos[2] + e[2] * x.amount);
+      const e = x.shift(p.id);
+      groups.current.get(p.id)?.position.set(p.pos[0] + e[0], p.pos[1] + e[1], p.pos[2] + e[2]);
     }
-    if (wires.current) wires.current.visible = x.amount < 0.01;
+    if (wires.current) wires.current.visible = x.stamp === 0;
   });
   const shown = parts.filter((p) => !only || p.id === only);
   const outline = (size: V3) => (

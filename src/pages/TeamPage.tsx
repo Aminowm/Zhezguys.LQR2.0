@@ -1,51 +1,44 @@
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
-import { Copy, Check, Download, Upload, Cloud, HardDrive, Users } from "lucide-react";
+import { Download, Upload, Cloud, HardDrive } from "lucide-react";
 import { useApp, isCloud } from "../state/app";
 import { useT } from "../i18n";
 import { storage, Member, Workspace } from "../storage";
+import CopyButton from "../components/ui/CopyButton";
+import { downloadText } from "../lib/browser";
+import { NewPasswordForm } from "./Auth";
 
 export default function TeamPage() {
   const t = useT();
   const { session, ws, replaceWorkspace, notify } = useApp();
-  const [members, setMembers] = useState<Member[]>([]);
-  const [copied, setCopied] = useState(false);
+  const [members, setMembers] = useState<Member[] | null | "error">(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (session) storage.members(session.team.id).then(setMembers).catch(() => setMembers([]));
+    if (session) storage.members(session.team.id).then(setMembers).catch(() => setMembers("error"));
   }, [session]);
 
   if (!session || !ws) return null;
   return (
     <div className="page" style={{ maxWidth: 860 }}>
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="stack" style={{ gap: 18 }}>
+      <div className="stack" style={{ gap: 18 }}>
         <div>
-          <div className="eyebrow"><Users size={15} /> {t("team.title")}</div>
-          <h1 style={{ fontSize: "clamp(1.7rem,3vw,2.4rem)" }}>{session.team.name}</h1>
+          <h1>{session.team.name}</h1>
         </div>
         <div className="card">
           <h3>{t("team.joinCode")}</h3>
           <div className="row wrap">
             <span className="mono" style={{ fontSize: "2rem", letterSpacing: "0.3em", fontWeight: 600 }}>{session.team.joinCode}</span>
-            <button
-              className="btn sm"
-              onClick={async () => {
-                await navigator.clipboard.writeText(session.team.joinCode);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-              }}
-            >
-              {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? t("common.copied") : t("common.copy")}
-            </button>
+            <CopyButton text={session.team.joinCode} />
           </div>
           <p className="small muted" style={{ marginTop: 8 }}>{t("team.joinCodeHint")}</p>
         </div>
         <div className="card">
           <h3>{t("team.members")}</h3>
+          {members === "error" && <p className="muted" style={{ margin: 0 }}>{t("auth.err.network")}</p>}
+          {members === null && <p className="muted" style={{ margin: 0 }}>{t("common.loading")}</p>}
           <table className="data">
             <tbody>
-              {members.map((m) => (
+              {Array.isArray(members) && members.map((m) => (
                 <tr key={m.id}>
                   <td style={{ fontWeight: 600 }}>{m.firstName} {m.lastName}</td>
                   <td className="muted">{m.email}</td>
@@ -62,12 +55,7 @@ export default function TeamPage() {
           <div className="row wrap">
             <button
               className="btn"
-              onClick={() => {
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(new Blob([JSON.stringify(ws, null, 2)], { type: "application/json" }));
-                a.download = `${session.team.name.replace(/[^\w\-]+/g, "_")}-workspace.json`;
-                a.click();
-              }}
+              onClick={() => downloadText(`${session.team.name.replace(/[^\p{L}\p{N}-]+/gu, "_")}-workspace.json`, JSON.stringify(ws, null, 2), "application/json")}
             >
               <Download size={16} /> {t("team.export")}
             </button>
@@ -83,7 +71,7 @@ export default function TeamPage() {
                 if (!f) return;
                 try {
                   const data = JSON.parse(await f.text()) as Workspace;
-                  if (data?.version !== 1 || !data.files || !data.programs) throw new Error("bad");
+                  if (data?.version !== 1 || !data.files || !Array.isArray(data.programs) || !data.robot) throw new Error("bad");
                   if (confirm(t("team.importConfirm"))) replaceWorkspace(data);
                 } catch {
                   notify(t("team.importBad"));
@@ -92,7 +80,13 @@ export default function TeamPage() {
             />
           </div>
         </div>
-      </motion.div>
+        {storage.setPassword && (
+          <div className="card">
+            <h3>{t("team.password")}</h3>
+            <div style={{ maxWidth: 380 }}><NewPasswordForm onDone={() => notify(t("auth.passwordSaved"))} /></div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

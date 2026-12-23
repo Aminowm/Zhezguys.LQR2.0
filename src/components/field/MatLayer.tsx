@@ -67,8 +67,8 @@ export const MissionLayer = memo(function MissionLayer({ missions, mode, highlig
           const hl = highlight.has(m.id);
           return (
             <g key={m.id + i} transform={`translate(${p.x} ${p.y})`}>
-              {hl && <rect x={-s / 2 - 16} y={-s / 2 - 16} width={s + 32} height={s + 32} rx="26" fill="none" stroke="#bef264" strokeWidth="12" />}
-              {hl && <rect x={-s / 2 - 16} y={-s / 2 - 16} width={s + 32} height={s + 32} rx="26" fill="none" stroke="#1b2420" strokeWidth="3" />}
+              {hl && <rect x={-s / 2 - 16} y={-s / 2 - 16} width={s + 32} height={s + 32} rx="26" fill="none" stroke="#f0a878" strokeWidth="12" />}
+              {hl && <rect x={-s / 2 - 16} y={-s / 2 - 16} width={s + 32} height={s + 32} rx="26" fill="none" stroke="#7f3512" strokeWidth="3" />}
               {mode === "missions" && (
                 <>
                   <rect x={-s / 2} y={-s / 2} width={s} height={s} rx="16" fill="#e0242c" stroke="#ffffff" strokeWidth="6" />

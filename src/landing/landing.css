@@ -1,0 +1,153 @@
+/* Start page: every section has a solid colour of its own; the robot stands in a fixed layer
+   between those colours and the text, so the world changes behind it while it stays. */
+.story { position: relative; margin-top: 0; }
+.stage { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.stage canvas { opacity: 0; transition: opacity 0.35s; }
+.stage[data-state="ready"] canvas { opacity: 1; }
+.poster { position: absolute; top: 0; height: 100%; aspect-ratio: 1; left: 72%; transform: translateX(-50%); }
+
+.scene { --ink-s: #fff; color: var(--ink-s); }
+.scene.copper { background: var(--copper); }
+.scene.plain { background: var(--bg); --ink-s: var(--ink); }
+[data-theme="dark"] .scene.parts { background: #35564f; }
+.scene.deep { background: var(--patina-deep); }
+.scene.patina { background: var(--patina); }
+.scene.tall { height: 300vh; height: 300lvh; }
+.scene.long { height: 420vh; height: 420lvh; }
+.scene-body { position: relative; z-index: 2; min-height: 100vh; min-height: 100svh; max-width: 1480px; margin: 0 auto; padding: 96px 64px 64px; display: grid; align-items: center; }
+.scene-body.pinned { position: sticky; top: 0; height: 100vh; height: 100svh; }
+.scene-copy { max-width: 470px; }
+.scene-copy.right { justify-self: end; margin-right: 40px; max-width: 480px; width: 100%; }
+.scene h1 { font-size: clamp(2.7rem, 1rem + 5.2vw, 6rem); font-weight: 700; line-height: 0.98; letter-spacing: -0.035em; font-variation-settings: "SHRP" 100; margin-bottom: 0.42em; }
+.scene h2 { font-size: clamp(2rem, 1.1rem + 2.5vw, 3.4rem); font-weight: 700; line-height: 1.04; letter-spacing: -0.028em; font-variation-settings: "SHRP" 100; margin-bottom: 0.5em; }
+.scene p { font-size: 1.1rem; line-height: 1.55; }
+.hero-copy { max-width: 660px; }
+.hero-copy p { max-width: 46ch; }
+.scene-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.scene .btn.solid { background: #fff; color: #7f3512; }
+.scene .btn.outline { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 55%, transparent); }
+@media (hover: hover) {
+  .scene .btn.solid:hover { background: #fbe9de; color: #7f3512; }
+  .scene .btn.outline:hover { background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; }
+}
+.scene :focus-visible { outline-color: currentColor; }
+.hero-dial { position: absolute; left: 72%; bottom: 36px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; }
+.hero-dial strong { font-size: 2.3rem; font-weight: 650; letter-spacing: -0.02em; min-width: 3.4em; text-align: right; }
+
+/* scene 1: grams */
+.part-label { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.25s; color: var(--ink); }
+.part-label[data-on="true"] { opacity: 1; }
+.part-label span { position: absolute; left: 14px; top: -13px; padding: 3px 12px; border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 0.82rem; line-height: 20px; white-space: nowrap; }
+.part-label b { font-weight: 650; }
+.part-label::before { content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--copper); box-shadow: 0 0 0 3px var(--bg); }
+.part-label[data-side="left"] span { left: auto; right: 14px; }
+.big-number { margin: 26px 0 4px; font-size: 1.6rem !important; }
+.big-number strong { font-size: clamp(4rem, 9vw, 7.5rem); line-height: 1; font-weight: 700; letter-spacing: -0.045em; font-variation-settings: "SHRP" 100; }
+.scene-note { font-size: 0.92rem !important; opacity: 0.8; }
+
+/* scene 2: the turn */
+.race { width: 100%; border-collapse: collapse; margin-top: 26px; font-size: 1.06rem; }
+.race th, .race td { padding: 11px 0; text-align: right; font-weight: 400; border-top: 1px solid rgb(255 255 255 / 0.2); }
+.race thead th { border: 0; padding: 0 0 8px 18px; font-size: 0.85rem; line-height: 1.25; opacity: 0.8; vertical-align: bottom; }
+.race thead th:last-child { width: 9.5em; }
+.race thead th:first-child { padding-left: 0; }
+.race th:first-child { text-align: left; }
+.race tbody th { font-weight: 600; }
+.race td { font-size: 1.3rem; font-weight: 600; }
+.key { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 12px; vertical-align: 0.16em; background: currentColor; }
+.lqr { color: #ee8145; } .pid { color: #35c2ae; } .gyro { color: #a797ff; }
+.lens { margin-top: 18px; opacity: 0; transition: opacity 0.35s; }
+.lens[data-on="true"] { opacity: 1; }
+.lens svg { display: block; width: 100%; overflow: visible; }
+.lens path { stroke: rgb(255 255 255 / 0.6); stroke-width: 1.5; fill: none; }
+.lens text { fill: #fff; font-size: 13px; }
+.hand path { stroke: currentColor; stroke-width: 3; }
+.hand circle { fill: currentColor; }
+.scene-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; min-height: 42px; }
+.scene-foot strong { font-size: 1.7rem; font-weight: 650; }
+
+/* scene 3: the route */
+.route-copy { max-width: 370px; }
+.code-run { list-style: none; margin: 24px 0 0; padding: 14px 0; border-radius: var(--r-md); background: var(--patina-deep); counter-reset: line; }
+.code-run li { counter-increment: line; padding: 5px 18px 5px 0; font: 0.88rem/1.5 var(--mono); color: rgb(255 255 255 / 0.72); }
+.code-run li::before { content: counter(line); display: inline-block; width: 3em; padding-right: 1em; text-align: right; color: rgb(255 255 255 / 0.45); }
+.code-run code { font: inherit; }
+.code-run li[data-state="now"] { background: #ee8145; color: #22100a; }
+.code-run li[data-state="now"]::before { color: inherit; }
+.code-run li[data-state="done"] { color: #fff; }
+
+/* scene 4: why LQR */
+.why { position: relative; }
+.why-grid { position: relative; z-index: 2; max-width: 1480px; margin: 0 auto; padding: 150px 64px 130px; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 36px 88px; }
+.why-grid h2 { max-width: 12ch; }
+.equations { margin: 6px 0 0; display: grid; gap: 30px; }
+.equations dt { font-size: 1rem; color: var(--ink-2); margin-bottom: 8px; }
+.equations dd { margin: 0; font: 500 clamp(1rem, 0.75rem + 0.95vw, 1.5rem)/1.45 var(--mono); overflow-wrap: anywhere; }
+.why-note { grid-column: 2; margin: 0; max-width: 62ch; color: var(--ink-2); font-size: 1rem !important; }
+
+/* last scene */
+.last { position: relative; }
+.story-footer { position: relative; z-index: 2; max-width: 1480px; margin: 0 auto; padding: 0 64px 30px; font-size: 0.86rem; }
+.story-footer > div { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 1rem; margin-bottom: 12px; }
+.story-footer p { font-size: inherit; margin: 0; max-width: 110ch; opacity: 0.88; }
+.story-footer a { color: inherit; }
+
+/* the way through the page: a beam with a hole per scene and a pin in the current one */
+.rail { position: fixed; right: 18px; top: 50%; z-index: 3; transform: translateY(-50%); display: flex; flex-direction: column; width: 26px; padding: 3px 0; border-radius: 13px; background: #12211f; }
+.rail button { position: relative; width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+.rail button::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; box-shadow: inset 0 0 0 2px #7d928d; }
+.rail button span { position: absolute; right: 34px; top: 50%; transform: translateY(-50%); padding: 3px 11px; border-radius: 13px; background: #12211f; color: #fff; font-size: 0.82rem; line-height: 20px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.rail button:hover span, .rail button:focus-visible span { opacity: 1; }
+.rail button:focus-visible { outline: 3px solid #fff; border-radius: 13px; }
+.rail-pin { position: absolute; left: 0; top: 3px; width: 26px; height: 26px; }
+.rail-pin::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #f0863f; box-shadow: 0 0 0 1.5px #12211f; }
+
+@media (max-width: 1240px) and (min-width: 861px) {
+  .scene-body, .why-grid { padding-left: 32px; padding-right: 48px; }
+  .scene-copy { max-width: 400px; }
+  .hero-copy { max-width: 500px; }
+  .route-copy { max-width: 300px; }
+}
+@media (max-height: 760px) and (min-width: 861px) {
+  .scene-body { padding-top: 76px; padding-bottom: 24px; }
+  .race { margin-top: 12px; }
+  .race th, .race td { padding: 6px 0; }
+  .scene p { font-size: 1rem; margin-bottom: 0.7em; }
+  .code-run li { padding-block: 2px; }
+  .lens { margin-top: 8px; }
+  .scene-foot { margin-top: 12px; }
+}
+@media (max-width: 860px), (max-aspect-ratio: 95/100) {
+  .scene-body { padding: 76px 20px 28px; align-items: end; }
+  .scene-body.pinned { align-items: end; }
+  .scene.copper .scene-body { align-items: start; }
+  .scene-copy, .scene-copy.right, .hero-copy, .route-copy { max-width: 560px; width: 100%; margin: 0; justify-self: start; }
+  .scene h1 { font-size: clamp(2.5rem, 11.6vw, 4.4rem); }
+  .scene h2 { font-size: clamp(1.65rem, 7.2vw, 2.6rem); margin-bottom: 0.35em; }
+  .scene p { font-size: 1rem; line-height: 1.45; margin-bottom: 0.6em; }
+  .scene-actions { margin-top: 18px; gap: 10px; }
+  .hero-dial { left: 50%; bottom: 14px; gap: 10px; width: max-content; }
+  .hero-dial strong { font-size: 1.6rem; }
+  .poster { left: 50%; aspect-ratio: 800/915; }
+  .big-number { margin: 8px 0 0; font-size: 1.2rem !important; }
+  .big-number strong { font-size: 4rem; }
+  .part-label[data-id="armL"] { display: none; }
+  .part-label span { font-size: 0.72rem; line-height: 17px; padding: 2px 9px; top: -10px; }
+  .race { margin-top: 8px; font-size: 0.98rem; }
+  .race th, .race td { padding: 6px 0; }
+  .race td { font-size: 1.1rem; }
+  .lens { margin-top: 6px; }
+  .lens .scene-note { display: none; }
+  .scene-foot { margin-top: 8px; }
+  .code-run { margin-top: 10px; padding: 8px 0; }
+  .code-run li { padding-block: 1px; font-size: 0.8rem; }
+  .why-grid { grid-template-columns: minmax(0, 1fr); padding: 84px 20px 72px; gap: 26px; }
+  .why-note { grid-column: 1; }
+  .story-footer { padding: 0 20px 22px; }
+  .last .scene-body { min-height: 88svh; }
+  .rail { right: 6px; scale: 0.8; transform-origin: right center; }
+  .scene-body.pinned .scene-copy { padding-right: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage canvas, .lens, .part-label { transition: none; }
+}

@@ -3,27 +3,51 @@ Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) and, whe
 Changes: converted to a binary mesh, recentred, vertex normals and ambient occlusion computed.
 LDraw is a trademark of the Estate of James Jessiman. LEGO is a trademark of the LEGO Group, which does not sponsor or endorse this site.
 
+11214.dat  Technic Axle Pin Long with Friction with  2L Pin  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 14720.dat  Technic Beam  5 x  3 H-shaped  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 18654.dat  Technic Beam  1  |  Owen Burgoyne [C3POwen]  |  Licensed under CC BY 4.0
 23816c01.dat  Electric Power Functions 2.0 Plug with Black Cable Stub  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 2780.dat  Technic Pin with Friction and Slots  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32013.dat  Technic Angle Connector #1  |  Lutz Uhlmann [El-Lutzo]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32034.dat  Technic Angle Connector #2 (180 degree)  |  Lutz Uhlmann [El-Lutzo]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32039.dat  Technic Connector (Axle/Bush) Type 1  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32054.dat  Technic Pin Long with Stop Bush  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32062.dat  Technic Axle  2 Notched  |  Steve Bliss [sbliss]  |  Licensed under CC BY 4.0
 32063.dat  Technic Beam  6 x  0.5  |  Lutz Uhlmann [El-Lutzo]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32072.dat  Technic Gear  4 Knob  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32073.dat  Technic Axle  5  |  Magnus Forsberg [MagFors]  |  Licensed under CC BY 4.0
 32140.dat  Technic Beam  2 x  4 Liftarm Bent 90  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32184.dat  Technic Cross Block 1 x 3 (Axle/Pin/Axle)  |  Jeff Boen [onyx]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32269.dat  Technic Gear 20 Tooth Double Bevel  |  Marc Klein [marckl]  |  Licensed under CC BY 4.0
+32270.dat  Technic Gear 12 Tooth Double Bevel  |  Marc Klein [marckl]  |  Licensed under CC BY 4.0
 32271.dat  Technic Beam  3 x  7 Liftarm Bent 53.13  |  Ishino Keiichiro  |  Licensed under CC BY 2.0 and CC BY 4.0
 32278.dat  Technic Beam 15  |  Ishino Keiichiro  |  Licensed under CC BY 2.0 and CC BY 4.0
+32291.dat  Technic Cross Block 2 x 2 (Axle/Twin Pin)  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
 32316.dat  Technic Beam  5  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 32348.dat  Technic Beam  4 x  4 Liftarm Bent 53.13  |  Ishino Keiichiro  |  Licensed under CC BY 2.0 and CC BY 4.0
 32449.dat  Technic Beam  4 x  0.5 Liftarm  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
+32498.dat  Technic Gear 36 Tooth Double Bevel  |  Ross Crawford [rosco]  |  Licensed under CC BY 4.0
 32523.dat  Technic Beam  3  |  Tim Gould [timgould]  |  Licensed under CC BY 4.0
 32524.dat  Technic Beam  7  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 32525.dat  Technic Beam 11  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 32526.dat  Technic Beam  3 x  5 Bent 90  |  Jonathan P. Brown  |  Licensed under CC BY 2.0 and CC BY 4.0
+3647.dat  Technic Gear  8 Tooth  |  James Jessiman  |  Licensed under CC BY 4.0
+3648.dat  ~Moved to 3648b  |  [PTadmin]  |  Licensed under CC BY 4.0
+3649.dat  Technic Gear 40 Tooth  |  Adriano Aicardi  |  Licensed under CC BY 2.0 and CC BY 4.0
+3673.dat  Technic Pin  |  James Jessiman  |  Licensed under CC BY 4.0
 3700.dat  Technic Brick  1 x  2 with Hole  |  James Jessiman  |  Licensed under CC BY 4.0
 3702.dat  Technic Brick  1 x  8 with Holes  |  James Jessiman  |  Licensed under CC BY 4.0
 3703.dat  Technic Brick  1 x 16 with Holes  |  James Jessiman  |  Licensed under CC BY 4.0
+3705.dat  Technic Axle  4  |  James Jessiman  |  Licensed under CC BY 4.0
+3706.dat  Technic Axle  6  |  James Jessiman  |  Licensed under CC BY 4.0
+3707.dat  Technic Axle  8  |  James Jessiman  |  Licensed under CC BY 4.0
+3708.dat  Technic Axle 12  |  James Jessiman  |  Licensed under CC BY 4.0
+3713.dat  Technic Bush with Two Flanges  |  James Jessiman  |  Licensed under CC BY 4.0
 37308.dat  Electric Powered Up Colour Sensor  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 37312.dat  Electric Powered Up Force Sensor  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 37316.dat  Electric Powered Up Distance Sensor  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
+3737.dat  Technic Axle 10  |  James Jessiman  |  Licensed under CC BY 4.0
+3749.dat  Technic Axle Pin  |  James Jessiman  |  Licensed under CC BY 4.0
 3894.dat  Technic Brick  1 x  6 with Holes  |  James Jessiman  |  Licensed under CC BY 4.0
 39367p01.dat  Wheel 14 x 48 with 4 Spokes with Integral Medium Azure Tyre  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 39370c01.dat  Technic Beam  5 x  3 H-shaped with Ball Socket with White 19mm Ball  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
@@ -32,13 +56,27 @@ LDraw is a trademark of the Estate of James Jessiman. LEGO is a trademark of the
 40490.dat  Technic Beam  9  |  Ross Crawford [rosco]  |  Licensed under CC BY 4.0
 41239.dat  Technic Beam 13  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
 41677.dat  Technic Beam  2 x  0.5 Liftarm  |  Orion Pobursky [OrionP]  |  Licensed under CC BY 4.0
+41678.dat  Technic Cross Block 2 x 2 Split (Axle/Twin Pin)  |  Orion Pobursky [OrionP]  |  Licensed under CC BY 4.0
+4265c.dat  ~Moved to 32123  |  [PTadmin]  |  Licensed under CC BY 4.0
+43093.dat  Technic Axle Pin with Friction  |  Donald Sutter [technog]  |  Licensed under CC BY 4.0
 43857.dat  Technic Beam  2  |  Donald Sutter [technog]  |  Licensed under CC BY 4.0
+44294.dat  Technic Axle  7  |  Magnus Forsberg [MagFors]  |  Licensed under CC BY 4.0
+4519.dat  Technic Axle  3  |  James Jessiman  |  Licensed under CC BY 4.0
 45601c01.dat  Electric Powered Up 6 Port Hub with Yellow Bottom  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
+4716.dat  Technic Worm Gear 2L  |  Remco Braak [remco1974]  |  Licensed under CC BY 2.0 and CC BY 4.0
+48989.dat  Technic Cross Block 1 x 3 (Pin/Pin/Pin) with 4 Pins  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
 49295p01.dat  Wheel 14 x 80 with  4 Spokes with Integral Medium Azure Tyre  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 54675.dat  Electric Powered Up Large Angular Motor with Medium Azure Back  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 54696p01.dat  Electric Powered Up Medium Angular Motor with Medium Azure Back and Hub Pattern  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
+55615.dat  Technic Pin Connector Perpendicular  3 x  3 Bent 90 with 4 Pins, Slots Along Beam  |  Steve Bliss [sbliss]  |  Licensed under CC BY 4.0
+59443.dat  Technic Axle Joiner Inline Smooth  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
+60485.dat  Technic Axle  9  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
 64178.dat  Technic Beam 11 x  5 with Open Center  5 x  3  |  Santeri Piippo [arezey]  |  Licensed under CC BY 4.0
 64179.dat  Technic Beam  7 x  5 with Open Center  5 x  3  |  Santeri Piippo [arezey]  |  Licensed under CC BY 4.0
+6536.dat  Technic Cross Block 1 x 2 (Axle/Pin)  |  James Jessiman  |  Licensed under CC BY 4.0
 6558.dat  Technic Pin Long with Friction and Slot  |  James Jessiman  |  Licensed under CC BY 4.0
+6589.dat  Technic Gear 12 Tooth Bevel  |  Jeroen Ottens [JeroenOttens]  |  Licensed under CC BY 4.0
 6629.dat  Technic Beam  4 x  6 Liftarm Bent 53.13  |  James Jessiman  |  Licensed under CC BY 4.0
 6632.dat  Technic Beam  3 x  0.5 Liftarm  |  Guy Vivan [guyvivan]  |  Licensed under CC BY 2.0 and CC BY 4.0
+87083.dat  Technic Axle  4 with Stop  |  Philippe Hurbain [Philo]  |  Licensed under CC BY 4.0
+94925.dat  Technic Gear 16 Tooth Reinforced  |  J.C. Tchang [tchang]  |  Licensed under CC BY 4.0

@@ -76,3 +76,43 @@ export function topImage(parts: (Placed & { color: string })[], pins: Pin[] = []
   }
   return hit;
 }
+
+const thumbs = new Map<string, Promise<string>>();
+/** Small product picture of one part, seen from the front left and above. */
+export function thumbnail(geo: string, color: string): Promise<string> {
+  const key = geo + color;
+  let hit = thumbs.get(key);
+  if (!hit) {
+    hit = loadPart(geo).then((part) => {
+      const { renderer, scene } = getStage();
+      const mesh = new Mesh(part.geometry, part.codes.map((c) => material(c, color)));
+      scene.add(mesh);
+      const box = new Box3().setFromObject(mesh);
+      const mid = box.getCenter(new Vector3());
+      const cam = new OrthographicCamera(-1, 1, 1, -1, 1, 2000);
+      cam.position.copy(mid).add(new Vector3(-1, 0.75, 0.62).multiplyScalar(500));
+      cam.lookAt(mid);
+      cam.updateMatrixWorld();
+      let x = 0, y = 0;
+      for (const a of [box.min.x, box.max.x]) for (const b of [box.min.y, box.max.y]) for (const c of [box.min.z, box.max.z]) {
+        const v = new Vector3(a, b, c).applyMatrix4(cam.matrixWorldInverse);
+        x = Math.max(x, Math.abs(v.x));
+        y = Math.max(y, Math.abs(v.y));
+      }
+      // small parts stay visibly small next to long beams
+      const half = Math.max(x, y * 1.4, 16) * 1.04;
+      cam.left = -half;
+      cam.right = half;
+      cam.top = half / 1.4;
+      cam.bottom = -half / 1.4;
+      cam.updateProjectionMatrix();
+      renderer.setSize(168, 120, false);
+      renderer.render(scene, cam);
+      scene.remove(mesh);
+      return renderer.domElement.toDataURL("image/png");
+    });
+    thumbs.set(key, hit);
+    hit.catch(() => thumbs.delete(key));
+  }
+  return hit;
+}

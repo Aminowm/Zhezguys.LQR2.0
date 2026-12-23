@@ -38,3 +38,17 @@ export function usePartTop(geo: string | undefined, rot: M3, color: string): Top
   }, [key]);
   return img;
 }
+
+/** Product picture for the parts catalogue. */
+export function useThumbnail(geo: string | undefined, color: string): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!geo) return;
+    let live = true;
+    view().then((v) => v.thumbnail(geo, color)).then((u) => live && setUrl(u), () => {});
+    return () => {
+      live = false;
+    };
+  }, [geo, color]);
+  return geo ? url : null;
+}

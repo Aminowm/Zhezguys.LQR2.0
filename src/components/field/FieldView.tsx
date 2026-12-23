@@ -20,6 +20,8 @@ export interface RunView {
 export interface FieldHandle {
   zoom(f: number): void;
   fit(): void;
+  /** ends the route being drawn (there is no Enter key on a phone) */
+  finishPath(): void;
 }
 
 interface Props {
@@ -99,7 +101,50 @@ const FieldView = forwardRef<FieldHandle, Props>(function FieldView(p, ref) {
     fit() {
       setView(FULL);
     },
+    finishPath: () => finishPath(),
   }));
+
+  // two fingers: zoom and move the table, whatever tool is chosen
+  const touches = useRef(new Map<number, [number, number]>());
+  const pinch = useRef<{ gap: number; mid: [number, number]; view: typeof FULL } | null>(null);
+  const spread = () => {
+    const [a, b] = [...touches.current.values()];
+    return { gap: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as [number, number] };
+  };
+  const touchDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== "touch") return;
+    touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.current.size !== 2) return;
+    e.stopPropagation();
+    drag.current = null;
+    if (p.tool !== "path") setDraft(null);
+    pinch.current = { ...spread(), view };
+  };
+  const touchMove = (e: React.PointerEvent) => {
+    if (!touches.current.has(e.pointerId)) return;
+    touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+    const z = pinch.current;
+    if (!z) return;
+    e.stopPropagation();
+    if (touches.current.size !== 2) return;
+    const now = spread();
+    const r = svgRef.current!.getBoundingClientRect();
+    const mmPerPx = Math.max(z.view.w / r.width, z.view.h / r.height);
+    const w = Math.min(FULL.w * 1.2, Math.max(300, (z.view.w * z.gap) / now.gap));
+    const k = w / z.view.w;
+    // the table point under the fingers stays under them
+    const cx = z.view.x + z.view.w / 2 + (z.mid[0] - r.left - r.width / 2) * mmPerPx;
+    const cy = z.view.y + z.view.h / 2 + (z.mid[1] - r.top - r.height / 2) * mmPerPx;
+    const mx = cx - (now.mid[0] - r.left - r.width / 2) * mmPerPx * k;
+    const my = cy - (now.mid[1] - r.top - r.height / 2) * mmPerPx * k;
+    setView({ x: mx - w / 2, y: my - (z.view.h * k) / 2, w, h: z.view.h * k });
+  };
+  const touchUp = (e: React.PointerEvent) => {
+    touches.current.delete(e.pointerId);
+    if (!pinch.current) return;
+    e.stopPropagation();
+    if (!touches.current.size) pinch.current = null;
+  };
 
   const toMm = useCallback((clientX: number, clientY: number): [number, number] => {
     const svg = svgRef.current!;
@@ -518,6 +563,10 @@ const FieldView = forwardRef<FieldHandle, Props>(function FieldView(p, ref) {
       width="100%"
       height="100%"
       style={{ display: "block", cursor, touchAction: "none", userSelect: "none" }}
+      onPointerDownCapture={touchDown}
+      onPointerMoveCapture={touchMove}
+      onPointerUpCapture={touchUp}
+      onPointerCancelCapture={touchUp}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
